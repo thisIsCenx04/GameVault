@@ -1,0 +1,13 @@
+profileVersion = "v1"
+fixtureLabel = "Thử nghiệm"
+
+[[supports]]
+game = "nightreign"
+
+[[packages]]
+id = "demo"
+path = '../mods/Gói mẫu 01'
+fixturePriority = 7
+
+[[natives]]
+path = 'natives/Example Plugin.dll'
