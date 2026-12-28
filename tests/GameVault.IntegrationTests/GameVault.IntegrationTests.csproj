@@ -5,6 +5,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../GameVault.FakeLauncher/GameVault.FakeLauncher.csproj" />
     <None Include="../Fixtures/Me3Profiles/nightreign*.me3" Link="Me3Profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/GameVault.Infrastructure/GameVault.Infrastructure.csproj" />
     <ProjectReference Include="../../src/GameVault.Integrations.ME3/GameVault.Integrations.ME3.csproj" />
