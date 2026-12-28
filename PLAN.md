@@ -2,13 +2,14 @@
 
 ## Bàn giao giữa các phiên
 
-- **P0.1 và P0.2 đã đạt, Phase 0 chưa nghiệm thu**. Solution gồm 7 project, cửa sổ WPF mẫu, hàm xử lý đường dẫn và tạo đối số CLI, script kiểm tra và workflow Windows.
+- **P0.1–P0.3 đã đạt, Phase 0 chưa nghiệm thu**. Solution gồm 8 project, bao gồm launcher giả dùng riêng cho test.
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
 - Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Mỗi chức năng tạo nhánh `feature/<module>/<task>` từ `dev`, kiểm thử rồi merge về `dev`. Giữ nguyên `main`.
 - Bản checkout sạch sau sửa .gitignore đạt 3/3 test nền. Đã thêm hai fixture Nightreign giả và Tomlyn 2.11.6 trong project test. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileFixtureTests` đạt 2/2. Chạy lại restore, build Release, test toàn solution theo AGENTS.md đạt 5/5, 0 cảnh báo. Đã kiểm tra cú pháp lỗi, đường dẫn Unicode, package, native và trường lạ qua vòng đọc–ghi–đọc trong bộ nhớ.
 - P0.2 đã chuyển Tomlyn sang Integrations.ME3. Me3ProfileExporter kiểm tra profileVersion v1, đổi path của packages và natives thành đường dẫn tuyệt đối theo nguồn, đọc lại file tạm và so sánh ngữ nghĩa trước khi xuất sang file mới. Test đối chiếu SHA-256 nguồn. Chưa kiểm tra đầy đủ schema game, sự tồn tại của mod hay đường dẫn trong trường lạ.
 - `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileExporterTests` đạt 12/12. Restore, build Release và test theo AGENTS.md đạt 17/17, 0 cảnh báo.
-- Việc tiếp theo **P0.3** dùng launcher giả kiểm tra đối số, lỗi khởi chạy, launcher thoát sớm, timeout và game giả thoát (FE-81, FE-82, TC-24).
+- P0.3 (FE-81, FE-82, TC-24) dùng tiến trình giả, truyền bộ nhận diện vào LaunchTracker. Đã kiểm tra đối số Unicode, launcher thoát trước game, PID và thời gian UTC, lỗi khởi chạy, mã thoát, timeout và hủy. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~LaunchTrackerTests` đạt 5/5. Restore, build Release và test toàn bộ đạt 22/22, 0 cảnh báo.
+- P0.4 kiểm tra tĩnh trên Windows x64 thấy me3.exe 0.14.0, nightreign.exe 1.3.3.0, Steam build 22818764. Chưa xác nhận process khi chạy hoặc save thực tế. Tiếp tục P0.5 độc lập bằng dữ liệu giả trong khi chờ P0.4.
 - Vướng mắc cho kiểm thử thực tế gồm phiên bản ME3, bản sao profile Daybreak, đường dẫn save và xác minh DLL quản lý save. Tiếp tục làm việc bằng fixture khi thiếu chúng.
 - Cập nhật mục này theo [AGENTS.md](AGENTS.md) khi tiến độ thay đổi. Các ô bên dưới chỉ đánh dấu sau nghiệm thu.
 
@@ -60,7 +61,7 @@ Script chạy restore, build Release và toàn bộ test. Nếu môi trường h
 
 - [x] P0.1 Chạy kiểm tra nền, ghi phiên bản SDK và kết quả. Tạo profile giả có package, native, đường dẫn Unicode, trường lạ và biến thể sai cú pháp.
 - [x] P0.2 Dùng console PoC tạm hoặc integration test đọc TOML, kiểm tra phiên bản, chuyển đường dẫn theo thư mục nguồn và xuất sang thư mục khác. Đọc lại, so sánh ngữ nghĩa và checksum file gốc.
-- [ ] P0.3 Dùng launcher giả kiểm tra đối số, trường hợp lỗi, launcher kết thúc sớm, timeout và game thoát. Không khởi chạy DLL thật trong CI.
+- [x] P0.3 Dùng launcher giả kiểm tra đối số, trường hợp lỗi, launcher kết thúc sớm, timeout và game thoát. Không khởi chạy DLL thật trong CI.
 - [ ] P0.4 Trên Windows được phép thử, ghi phiên bản ME3, game, Daybreak. Đối chiếu bản sao cấu hình với lần chạy trực tiếp. Xác định process thật và file save thực tế.
 - [ ] P0.5 Kiểm tra backup, restore trên dữ liệu tách biệt. Nếu DLL khác quản lý save, giữ tách save ở trạng thái chưa hỗ trợ đến khi chứng minh tương thích. Ghi quyết định trước P1.
 

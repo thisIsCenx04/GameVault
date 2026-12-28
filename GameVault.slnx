@@ -7,6 +7,7 @@
     <Project Path="src/GameVault.Desktop/GameVault.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/GameVault.FakeLauncher/GameVault.FakeLauncher.csproj" />
     <Project Path="tests/GameVault.UnitTests/GameVault.UnitTests.csproj" />
     <Project Path="tests/GameVault.IntegrationTests/GameVault.IntegrationTests.csproj" />
   </Folder>
