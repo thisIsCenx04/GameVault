@@ -17,4 +17,5 @@ GameVaultStorage/
 *.7z
 *.rar
 *.me3
+!src/GameVault.Integrations.ME3/
 !tests/Fixtures/**/*.me3

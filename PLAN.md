@@ -3,7 +3,8 @@
 ## Bàn giao giữa các phiên
 
 - Trạng thái ban đầu **Phase 0 chưa nghiệm thu**. Đã dựng solution, 7 project, cửa sổ WPF khởi động, hàm xử lý đường dẫn và tạo đối số CLI, 3 test mẫu, script kiểm tra và workflow Windows. Chưa triển khai tính năng hoàn chỉnh.
-- Kiểm chứng ban đầu chỉ ở mức cấu trúc. Chưa chạy .NET build, xUnit, WPF, ME3 hoặc Daybreak. Không có profile thật kèm theo.
+- Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
+- Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Mỗi chức năng tạo nhánh `feature/<module>/<task>` từ `dev`, kiểm thử rồi merge về `dev`. Giữ nguyên `main`.
 - Việc tiếp theo **P0.1** chạy kiểm tra nền trên Windows, tạo fixture TOML giả cho Nightreign và viết test đọc profile trước khi triển khai parser (FE-25, FE-26, TC-01 đến TC-04).
 - Vướng mắc cho kiểm thử thực tế gồm phiên bản ME3, bản sao profile Daybreak, đường dẫn save và xác minh DLL quản lý save. Tiếp tục làm việc bằng fixture khi thiếu chúng.
 - Cập nhật mục này theo [AGENTS.md](AGENTS.md) khi tiến độ thay đổi. Các ô bên dưới chỉ đánh dấu sau nghiệm thu.
