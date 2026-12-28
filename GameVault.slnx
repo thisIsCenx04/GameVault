@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GameVault.Domain/GameVault.Domain.csproj" />
+    <Project Path="src/GameVault.Application/GameVault.Application.csproj" />
+    <Project Path="src/GameVault.Infrastructure/GameVault.Infrastructure.csproj" />
+    <Project Path="src/GameVault.Integrations.ME3/GameVault.Integrations.ME3.csproj" />
+    <Project Path="src/GameVault.Desktop/GameVault.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GameVault.UnitTests/GameVault.UnitTests.csproj" />
+    <Project Path="tests/GameVault.IntegrationTests/GameVault.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

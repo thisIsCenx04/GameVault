@@ -1,0 +1,439 @@
+# GameVault V2 — Kế hoạch phát triển ứng dụng quản lý game với ME3
+
+## Bàn giao giữa các phiên
+
+- Trạng thái ban đầu **Phase 0 chưa nghiệm thu**. Đã dựng solution, 7 project, cửa sổ WPF khởi động, hàm xử lý đường dẫn và tạo đối số CLI, 3 test mẫu, script kiểm tra và workflow Windows. Chưa triển khai tính năng hoàn chỉnh.
+- Kiểm chứng ban đầu chỉ ở mức cấu trúc. Chưa chạy .NET build, xUnit, WPF, ME3 hoặc Daybreak. Không có profile thật kèm theo.
+- Việc tiếp theo **P0.1** chạy kiểm tra nền trên Windows, tạo fixture TOML giả cho Nightreign và viết test đọc profile trước khi triển khai parser (FE-25, FE-26, TC-01 đến TC-04).
+- Vướng mắc cho kiểm thử thực tế gồm phiên bản ME3, bản sao profile Daybreak, đường dẫn save và xác minh DLL quản lý save. Tiếp tục làm việc bằng fixture khi thiếu chúng.
+- Cập nhật mục này theo [AGENTS.md](AGENTS.md) khi tiến độ thay đổi. Các ô bên dưới chỉ đánh dấu sau nghiệm thu.
+
+## 1. Mục tiêu và cách chạy
+
+GameVault là ứng dụng Windows 10/11 x64 dành cho một người dùng. Luồng MVP là chọn Nightreign → chọn Daybreak → bật/tắt mod → kiểm tra file → backup → chạy qua ME3 → theo dõi process game → backup khi thoát. Library, thống kê và backup dùng được cục bộ khi chưa cài ME3. Steam, game và cập nhật có thể có yêu cầu mạng riêng.
+
+Giải nén và mở thư mục chứa GameVault.slnx, AGENTS.md và PLAN.md trong Codex. Dùng .NET 10 SDK trên Windows, cho phép NuGet tải gói test lần đầu. Từ thư mục gốc chạy trong PowerShell.
+
+~~~powershell
+dotnet --info
+./scripts/verify.ps1
+dotnet run --project src/GameVault.Desktop/GameVault.Desktop.csproj -c Release --no-build
+~~~
+
+Script chạy restore, build Release và toàn bộ test. Nếu môi trường hạn chế script, dùng từng lệnh trong AGENTS.md. Ứng dụng ban đầu chỉ hiện cửa sổ giới thiệu. Chưa cần Steam hay ME3 để chạy test mẫu.
+
+### Phạm vi và trách nhiệm
+
+| Thành phần | Trách nhiệm |
+|---|---|
+| GameVault | Library, import, phiên bản mod, chỉnh profile, kiểm tra xung đột, điều phối launch, backup, thống kê |
+| ME3 cài độc lập | Đọc cấu hình .me3, áp dụng package và native, thực thi thứ tự nạp, khởi chạy game modded |
+| Steam hoặc launcher gốc | Chạy Vanilla, quản lý cài đặt và đồng bộ tùy game |
+| Người dùng | Chọn nguồn mod đáng tin, xác nhận DLL và quyết định xử lý xung đột dữ liệu |
+
+Ưu tiên Nightreign + Daybreak trong V1.0. Elden Ring ở V2.0. Chỉ thêm Sekiro, Armored Core VI hoặc Dark Souls III sau kiểm thử từng phiên bản. Game khác dùng Library, Playtime và đường dẫn save thủ công. Skyrim, Cyberpunk hoặc game cần loader khác nằm ngoài tích hợp ME3 ban đầu.
+
+## 2. Roadmap và nghiệm thu
+
+Ước lượng cho một người làm 3–4 giờ/ngày, 6 ngày/tuần. MVP P0–P6 cần 29–41 ngày. Desktop P0–P11 cần 56–81 ngày, khoảng 168–324 giờ, dự phòng thêm 2–3 tuần. Cloud và loader mới chưa tính. P0 là thử nghiệm kỹ thuật. Chốt schema và giao diện sau khi có kết quả.
+
+| Phase | Ngày | Công việc và đầu ra nghiệm thu |
+|---|---:|---|
+| P0 · PoC | 3–5 | Chứng minh vòng đọc–ghi TOML, CLI, process và save. Xem checklist dưới. |
+| P1 · Nền tảng | 3–4 | Khởi tạo Git nếu cần, DI, EF Core SQLite, migration đầu, logging, xử lý lỗi, MVVM, theme và navigation. Mở lại app vẫn đọc được dữ liệu mẫu. |
+| P2 · Library | 4–5 | CRUD, nhận diện Steam, Game Definition, tìm kiếm, Game Details. Quét lại không sinh bản cài trùng. |
+| P3 · ME3 | 5–7 | Detector, adapter, parser, generator, validator, preview và settings. Import profile hợp lệ, giữ trường lạ, báo file thiếu và xuất bản sao dùng được. |
+| P4 · Profile và mod | 5–7 | Clone, đổi profile, import folder/DLL, toggle, thứ tự nạp, báo trùng. Đổi A → B → A không thay cấu hình A. |
+| P5 · Save | 5–7 | ZIP, manifest, SHA-256, restore, khóa, retention và timeline. Phục hồi đúng byte trên fixture, rollback được khi lỗi giữa chừng. |
+| P6 · Launch | 4–6 | Vanilla/ME3, backup trước/sau, theo dõi game, tray và recovery. Một lần chơi tạo đúng một session, không tính thời gian launcher. Nghiệm thu V1.0. |
+| P7 · Mod nâng cao | 7–10 | Archive, kho quản lý, nhiều phiên bản, dependency, editor, file watcher. Cập nhật một profile không ảnh hưởng profile khác. |
+| P8 · Lịch sử | 5–8 | Snapshot, compare, rollback, export, kiểm tra save. Phục hồi cả cấu hình và dữ liệu mẫu. Chỉ mở tách save khi đã xác minh. V1.5. |
+| P9 · Build | 4–6 | Template, trường động, relic, ảnh, so sánh, liên kết backup. Export rồi import JSON giữ nguyên build. |
+| P10 · Thống kê | 5–7 | Dashboard, biểu đồ, calendar, metadata, collection, Elden Ring. Tổng khớp session mẫu và kiểm thử game thứ hai riêng. |
+| P11 · Phát hành | 6–9 | Regression, hiệu năng, DB recovery, installer, CI, tài liệu. Cài sạch, nâng cấp và gỡ app giữ dữ liệu cá nhân. V2.0. |
+
+### Checklist P0
+
+- [ ] P0.1 Chạy script nền, ghi phiên bản SDK và kết quả. Tạo profile giả có package, native, đường dẫn Unicode, trường lạ và biến thể sai cú pháp.
+- [ ] P0.2 Dùng console PoC tạm hoặc integration test đọc TOML, kiểm tra phiên bản, chuyển đường dẫn theo thư mục nguồn và xuất sang thư mục khác. Đọc lại, so sánh ngữ nghĩa và checksum file gốc.
+- [ ] P0.3 Dùng launcher giả kiểm tra đối số, trường hợp lỗi, launcher kết thúc sớm, timeout và game thoát. Không khởi chạy DLL thật trong CI.
+- [ ] P0.4 Trên Windows được phép thử, ghi phiên bản ME3, game, Daybreak. Đối chiếu bản sao cấu hình với lần chạy trực tiếp. Xác định process thật và file save thực tế.
+- [ ] P0.5 Kiểm tra backup, restore trên dữ liệu tách biệt. Nếu DLL khác quản lý save, giữ tách save ở trạng thái chưa hỗ trợ đến khi chứng minh tương thích. Ghi quyết định trước P1.
+
+## 3. Danh mục tính năng
+
+M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11–M12 dành cho V2.0. Checklist liệt kê cả chức năng nâng cao, không dùng toàn bộ danh mục làm điều kiện phát hành MVP.
+
+### M01 · Game Library
+
+- [ ] FE-01 · Xem thư viện
+- [ ] FE-02 · Thêm game
+- [ ] FE-03 · Sửa thông tin
+- [ ] FE-04 · Xóa khỏi thư viện, giữ file game
+- [ ] FE-05 · Tìm kiếm
+- [ ] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
+- [ ] FE-07 · Yêu thích
+- [ ] FE-08 · Bộ sưu tập
+- [ ] FE-09 · Đổi cover, banner và logo
+- [ ] FE-10 · Xem chi tiết
+- [ ] FE-11 · Mở thư mục cài đặt
+- [ ] FE-12 · Trạng thái chơi
+
+### M02 · Game Detection
+
+- [ ] FE-13 · Quét thư viện Steam
+- [ ] FE-14 · Quét thư mục tùy chọn
+- [ ] FE-15 · Nhận diện bản cài
+- [ ] FE-16 · Nhận diện executable
+- [ ] FE-17 · Phát hiện game đã gỡ
+- [ ] FE-18 · Đọc phiên bản nếu có
+- [ ] FE-19 · Kiểm tra adapter tương thích
+- [ ] FE-20 · Quét lại
+
+### M03 · ME3 Integration
+
+- [ ] FE-21 · Tìm ME3
+- [ ] FE-22 · Chọn đường dẫn thủ công
+- [ ] FE-23 · Đọc phiên bản
+- [ ] FE-24 · Kiểm tra bản cài
+- [ ] FE-25 · Import profile .me3
+- [ ] FE-26 · Parse TOML
+- [ ] FE-27 · Sinh cấu hình
+- [ ] FE-28 · Export profile
+- [ ] FE-29 · Validate cấu hình
+- [ ] FE-30 · Launch qua ME3
+- [ ] FE-31 · Xem log
+- [ ] FE-32 · Kiểm tra cập nhật
+- [ ] FE-33 · Preview TOML
+- [ ] FE-34 · Backup cấu hình
+
+### M04 · Mod Management
+
+- [ ] FE-35 · Danh sách mod
+- [ ] FE-36 · Import thư mục
+- [ ] FE-37 · Import ZIP
+- [ ] FE-38 · Import RAR/7Z
+- [ ] FE-39 · Import DLL
+- [ ] FE-40 · Bật mod
+- [ ] FE-41 · Tắt mod
+- [ ] FE-42 · Gỡ khỏi kho
+- [ ] FE-43 · Sửa metadata
+- [ ] FE-44 · Quản lý phiên bản
+- [ ] FE-45 · Nâng cấp
+- [ ] FE-46 · Hạ phiên bản
+- [ ] FE-47 · Thứ tự nạp
+- [ ] FE-48 · Xem file
+- [ ] FE-49 · Dependency
+- [ ] FE-50 · Mở thư mục
+- [ ] FE-51 · Sửa cấu hình
+- [ ] FE-52 · Gán vào profile
+
+### M05 · Conflict Detection
+
+- [ ] FE-53 · Quét trùng đường dẫn
+- [ ] FE-54 · Nhận diện file cùng nội dung
+- [ ] FE-55 · Thiếu dependency
+- [ ] FE-56 · ID package trùng
+- [ ] FE-57 · Chu trình thứ tự nạp
+- [ ] FE-58 · File mod thiếu
+- [ ] FE-59 · Chi tiết xung đột
+- [ ] FE-60 · Quy tắc xử lý
+- [ ] FE-61 · Quét lại
+
+### M06 · Profile Management
+
+- [ ] FE-62 · Tạo
+- [ ] FE-63 · Sửa
+- [ ] FE-64 · Xóa
+- [ ] FE-65 · Nhân bản
+- [ ] FE-66 · Đặt mặc định
+- [ ] FE-67 · Chuyển profile
+- [ ] FE-68 · Import
+- [ ] FE-69 · Export
+- [ ] FE-70 · So sánh
+- [ ] FE-71 · Lịch sử
+- [ ] FE-72 · Khôi phục phiên bản
+- [ ] FE-73 · Cấu hình save
+- [ ] FE-74 · Chính sách backup
+
+### M07 · Launcher
+
+- [ ] FE-75 · Chạy Vanilla
+- [ ] FE-76 · Chạy modded
+- [ ] FE-77 · Chọn profile
+- [ ] FE-78 · Tham số khởi chạy
+- [ ] FE-79 · Kiểm tra trước launch
+- [ ] FE-80 · Backup trước launch
+- [ ] FE-81 · Theo dõi launch
+- [ ] FE-82 · Phát hiện launch lỗi
+- [ ] FE-83 · Tác vụ sau thoát
+- [ ] FE-84 · Lịch sử launch
+
+### M08 · Save Management
+
+- [ ] FE-85 · Nhận diện vị trí
+- [ ] FE-86 · Chọn đường dẫn
+- [ ] FE-87 · Backup thủ công
+- [ ] FE-88 · Backup trước chơi
+- [ ] FE-89 · Backup sau chơi
+- [ ] FE-90 · Backup định kỳ
+- [ ] FE-91 · Backup khi thay đổi
+- [ ] FE-92 · Timeline
+- [ ] FE-93 · Restore
+- [ ] FE-94 · Đổi tên
+- [ ] FE-95 · Khóa
+- [ ] FE-96 · Xóa
+- [ ] FE-97 · Kiểm tra toàn vẹn
+- [ ] FE-98 · Retention
+- [ ] FE-99 · Export
+- [ ] FE-100 · Import
+- [ ] FE-101 · Bỏ qua save không đổi
+- [ ] FE-102 · Lịch sử restore
+- [ ] FE-103 · Dung lượng
+
+### M09 · Playtime
+
+- [ ] FE-104 · Phát hiện game
+- [ ] FE-105 · Mở session
+- [ ] FE-106 · Đóng session
+- [ ] FE-107 · Thời lượng theo profile
+- [ ] FE-108 · Mở ngoài app
+- [ ] FE-109 · Phục hồi session gián đoạn
+- [ ] FE-110 · Xử lý sleep
+- [ ] FE-111 · Xem lịch sử
+- [ ] FE-112 · Sửa session
+
+### M10 · Background
+
+- [ ] FE-113 · System tray
+- [ ] FE-114 · Khởi động cùng Windows
+- [ ] FE-115 · Theo dõi game
+- [ ] FE-116 · Hàng đợi backup
+- [ ] FE-117 · Theo dõi file mod
+- [ ] FE-118 · Theo dõi profile
+- [ ] FE-119 · Thông báo
+- [ ] FE-120 · Dọn theo lịch
+
+### M11 · Character Build
+
+- [ ] FE-121 · Tạo build
+- [ ] FE-122 · Sửa build
+- [ ] FE-123 · Template
+- [ ] FE-124 · Trang bị
+- [ ] FE-125 · Thuộc tính nhân vật
+- [ ] FE-126 · Relic
+- [ ] FE-127 · Ảnh
+- [ ] FE-128 · Gắn profile
+- [ ] FE-129 · Gắn backup
+- [ ] FE-130 · So sánh
+- [ ] FE-131 · Import/export
+- [ ] FE-132 · Đánh giá
+
+### M12 · Statistics
+
+- [ ] FE-133 · Dashboard
+- [ ] FE-134 · Theo ngày
+- [ ] FE-135 · Theo tuần
+- [ ] FE-136 · Theo tháng
+- [ ] FE-137 · Top game
+- [ ] FE-138 · Theo profile
+- [ ] FE-139 · Lịch hoạt động
+- [ ] FE-140 · Dung lượng backup
+- [ ] FE-141 · Sử dụng mod
+- [ ] FE-142 · Báo cáo năm
+
+### M13 · Settings & Diagnostics
+
+- [ ] FE-143 · Chung
+- [ ] FE-144 · Giao diện
+- [ ] FE-145 · Ngôn ngữ
+- [ ] FE-146 · Lưu trữ
+- [ ] FE-147 · ME3
+- [ ] FE-148 · Backup
+- [ ] FE-149 · Thông báo
+- [ ] FE-150 · Log ứng dụng
+- [ ] FE-151 · Xuất báo cáo lỗi
+- [ ] FE-152 · Backup database
+- [ ] FE-153 · Restore database
+- [ ] FE-154 · Kiểm tra cập nhật
+- [ ] FE-155 · Game Definition
+
+### M14 và M15 · V3.0
+
+Cloud tùy chọn dùng ASP.NET Core, PostgreSQL và object storage. Đồng bộ theo thiết bị, giữ cả hai nhánh khi cùng sửa từ một backup. Chỉ thêm web dashboard và tài khoản khi có nhu cầu. Mở rộng IModLoader bằng adapter riêng cho từng hệ sinh thái như BepInEx hoặc SMAPI, kiểm thử độc lập. Không phụ thuộc backend để mở Library.
+
+## 4. Đặc tả triển khai
+
+### Phát hiện game và ME3
+
+- Đọc thư viện Steam từ Registry, libraryfolders.vdf và appmanifest. Hỗ trợ nhiều ổ, nhận diện lại đường dẫn và phân biệt launcher với executable game. Định nghĩa JSON trong definitions/ chứa id, displayName, executables, loader, gameId, khả năng hỗ trợ. Mặc định saveIsolation=false.
+- Lần đầu quét Steam → tìm ME3 → kiểm tra phiên bản → chọn profile để import. Cho phép bỏ qua ME3. Hiển thị chưa cài, sẵn sàng, sai đường dẫn, chưa hỗ trợ phiên bản, có cập nhật hoặc lỗi cấu hình.
+- IModLoader dự kiến có DetectAsync, ValidateAsync, ImportAsync, ExportAsync và LaunchAsync. Tách Detector, VersionService, ProfileParser, ProfileGenerator, ProfileValidator, PathResolver, Launcher, LogReader, CompatibilityService. Ghi nhận mã thoát và lỗi có ngữ cảnh.
+- [Cấu hình ME3](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md) và [hướng dẫn profile](https://github.com/garyttierney/me3/blob/main/docs/user-guide/creating-mod-profiles.md) là điểm đối chiếu. Kiểm tra lại với phiên bản đã cài trước khi dùng. Ví dụ dưới là fixture minh họa, không phải profile Daybreak thực.
+
+~~~toml
+profileVersion = "v1"
+
+[[supports]]
+game = "nightreign"
+
+[[packages]]
+id = "demo"
+path = 'mods/Demo'
+
+[[natives]]
+path = 'natives/Example.dll'
+~~~
+
+### Import, chỉnh sửa và xuất profile
+
+1. Đọc TOML dưới dạng dữ liệu, kiểm tra version, game, package và native. Lưu cấu hình nguồn, checksum và các trường chưa có UI. Từ chối ghi nếu phiên bản chưa hỗ trợ hoặc có nguy cơ mất dữ liệu.
+2. Tính đường dẫn từ thư mục chứa file nguồn. Preview file thiếu, trùng và DLL cần xác nhận. Reference Mode mặc định trỏ tới file có sẵn. Managed Mode sao chép vào kho riêng khi người dùng chọn. Không gỡ file nguồn khi xóa liên kết.
+3. Mỗi profile ghim mod_version_id, bật/tắt theo component. UI thể hiện thứ tự, adapter dịch sang ràng buộc ME3 đã xác minh. Không tự suy ra mod thắng chỉ từ số thứ tự. Nếu profile trỏ vào một thư mục gộp, quản lý cả package đến khi có metadata tách mod.
+4. Trước khi lưu, kiểm tra thay đổi bên ngoài. Nếu có, cho xem diff và chọn import lại hoặc giữ bản riêng. Snapshot chứa version mod, toggle, quy tắc nạp, TOML, launch, save và liên kết backup. Ghi ra file tạm, đọc lại để kiểm tra rồi mới thay bản quản lý.
+5. Chuyển profile khi game đã đóng. Chọn bản cấu hình đã kiểm tra, không chép đè thư mục game. So sánh hai profile theo version, trạng thái, thành phần và thứ tự. Rollback cần đủ file của phiên bản trước.
+
+### Cài mod và xung đột
+
+Giải nén vào thư mục tạm có giới hạn kích thước và số file. Loại đường dẫn thoát thư mục, liên kết nguy hiểm và file ghi trùng ngoài dự kiến. Phân loại package asset, regulation, native DLL, mixed, file cấu hình hoặc chưa rõ. Xem trước trước khi lưu. Không tự chạy DLL mới. Cập nhật bằng phiên bản mới song song, backup trước khi chuyển profile.
+
+Lập chỉ mục đường dẫn tương đối đã chuẩn hóa bằng Dictionary, trung bình O(n) chưa tính đọc byte. So checksum khi cần. File thiếu, ID trùng hoặc vòng dependency chặn launch. Hai regulation.bin khác nhau cần xử lý hoặc xác nhận rõ. Asset trùng cảnh báo, cùng nội dung chỉ thông báo. Xung đột logic giữa DLL có thể không phát hiện được. Không tự merge nhị phân.
+
+### Launcher, save và tiến trình
+
+- Chọn profile → khóa theo bản cài → kiểm tra game chưa chạy → validate game, loader và mod → sinh bản cấu hình → backup bắt buộc → gọi launcher. Vanilla dùng launcher gốc. Modded dùng ME3 theo cấu hình offline phù hợp.
+- Ví dụ CLI trên Windows dùng đường dẫn minh họa.
+
+~~~powershell
+me3 launch --profile "D:\GameVaultStorage\Games\Nightreign\Profiles\Daybreak\profile.me3"
+~~~
+
+- Chờ process game có giới hạn thời gian, lưu PID và giờ bắt đầu. Launcher thoát sớm chưa kết thúc phiên. Ghi checkpoint 30–60 giây, loại thời gian sleep, mở ngoài app chưa rõ profile thì lưu Unknown. Đóng session đúng một lần, chờ save ổn định rồi backup.
+- Mặc định backup trước và sau chơi, không backup giữa phiên. ZIP, SHA-256 cho archive và nội dung riêng, bỏ qua bản không đổi. Giữ 30 bản tự động mỗi profile, bảo vệ bản thủ công và bản khóa. Chỉ dọn sau khi xác minh bản mới. Không tính bản lỗi là điểm khôi phục.
+- Manifest ghi backupId, profile, snapshot, thời gian UTC, game, loader, mod và version, loại backup, file tương đối, dung lượng và checksum. Xác định đúng tài khoản và file đích. Kiểm tra riêng savefile của ME3 và DLL quản lý save trước khi cho tách save. Không mặc định mỗi profile có save riêng.
+- Restore save, profile hoặc cả hai. Chặn khi game chạy, kiểm tra cloud và cảnh báo khác phiên bản. Xác minh checksum, backup hiện trạng, giải nén staging, đối chiếu manifest, ghi nhật ký và thay thế có rollback. Kiểm tra lại trước khi hoàn tất. Phục hồi sau crash bằng nhật ký. Không tự chọn một bản khi cloud xung đột.
+- Generic Host trong WPF điều phối GameProcessWorker, PlaySessionWorker, BackupQueueWorker, ModWatcherWorker, ProfileWatcherWorker và CleanupWorker. Gộp sự kiện lặp, tránh watcher tự kích hoạt lại và tránh hai job cùng sửa một save.
+
+## 5. Kiến trúc và dữ liệu
+
+| Project | Vai trò và công nghệ dự kiến |
+|---|---|
+| GameVault.Domain | Entity, value object, enum, sự kiện và quy tắc nghiệp vụ độc lập |
+| GameVault.Application | Use case, DTO, abstraction, validation. Phụ thuộc Domain |
+| GameVault.Infrastructure | EF Core SQLite, Steam scanner, FileSystemWatcher, Process, ZIP, SharpCompress, logging |
+| GameVault.Integrations.ME3 | Adapter, Tomlyn, cấu hình và CLI. Cùng Infrastructure phụ thuộc Application và Domain |
+| GameVault.Desktop | WPF, WPF UI, CommunityToolkit.Mvvm, DI, Generic Host, Serilog, LiveCharts2 |
+| GameVault.UnitTests | xUnit cho Domain và Application, NSubstitute khi cần |
+| GameVault.IntegrationTests | Kiểm tra adapter, file system, SQLite tạm và giả lập process |
+
+Chỉ cài dependency khi triển khai chức năng tương ứng. Dùng Strategy cho scanner và backup, Adapter cho loader, snapshot cho lịch sử. Cấu trúc thật trong src/ và tests/ là điểm khởi đầu. Fixture tổng hợp ở tests/Fixtures/. Tài liệu mở rộng ở docs/. Installer dự kiến Inno Setup.
+
+### Schema dự kiến gồm 32 bảng
+
+| Nhóm | Bảng |
+|---|---|
+| Game (8) | games, platforms, game_installations, game_executables, genres, game_genres, collections, collection_games |
+| Mod (7) | mod_loaders, mods, mod_versions, mod_components, mod_files, mod_dependencies, mod_conflict_rules |
+| Profile (5) | game_profiles, profile_mods, profile_components, profile_snapshots, loader_configurations |
+| Save (5) | save_locations, save_backups, backup_files, backup_policies, restore_histories |
+| Khác (7) | play_sessions, launch_histories, character_builds, build_templates, screenshots, app_settings, activity_logs |
+
+Khóa ID dùng TEXT, thời gian UTC dạng ISO 8601, cờ INTEGER 0/1, dung lượng theo byte. Bật foreign key. Tạo migration theo phase, tránh xóa dây chuyền snapshot và backup.
+
+~~~mermaid
+erDiagram
+    GAMES ||--o{ GAME_INSTALLATIONS : has
+    PLATFORMS ||--o{ GAME_INSTALLATIONS : hosts
+    GAME_INSTALLATIONS ||--o{ GAME_PROFILES : supports
+    MOD_LOADERS o|--o{ GAME_PROFILES : launches
+    GAMES ||--o{ MODS : supports
+    MODS ||--o{ MOD_VERSIONS : versions
+    MOD_VERSIONS ||--o{ MOD_COMPONENTS : contains
+    MOD_COMPONENTS ||--o{ MOD_FILES : includes
+    GAME_PROFILES ||--o{ PROFILE_MODS : enables
+    MOD_VERSIONS ||--o{ PROFILE_MODS : pins
+    PROFILE_MODS ||--o{ PROFILE_COMPONENTS : configures
+    MOD_COMPONENTS ||--o{ PROFILE_COMPONENTS : references
+~~~
+
+~~~mermaid
+erDiagram
+    GAME_PROFILES ||--o{ PROFILE_SNAPSHOTS : records
+    GAME_PROFILES ||--o{ SAVE_LOCATIONS : uses
+    GAME_PROFILES ||--o| BACKUP_POLICIES : defines
+    GAME_PROFILES ||--o{ SAVE_BACKUPS : owns
+    PROFILE_SNAPSHOTS o|--o{ SAVE_BACKUPS : links
+    SAVE_BACKUPS ||--o{ BACKUP_FILES : contains
+    SAVE_BACKUPS ||--o{ RESTORE_HISTORIES : restores
+    GAME_INSTALLATIONS ||--o{ PLAY_SESSIONS : tracks
+    GAME_PROFILES o|--o{ PLAY_SESSIONS : identifies
+    GAME_PROFILES ||--o{ CHARACTER_BUILDS : stores
+    SAVE_BACKUPS o|--o{ CHARACTER_BUILDS : links
+~~~
+
+| Bảng trọng tâm | Cột chính ngoài ID và quy tắc |
+|---|---|
+| game_profiles | installation_id, loader_id tùy chọn, profile_name, description, profile_type, management_mode, source_profile_path, generated_profile_path, is_default, is_enabled, created_at, updated_at. Tối đa một mặc định mỗi bản cài |
+| mod_versions | mod_id, version_name, storage_path, storage_mode, archive_path, checksum, file_size, installed_at, notes |
+| profile_mods | profile_id, mod_version_id, is_enabled, display_order, assigned_at. Unique trên cặp ID, chỉ bật một phiên bản của mỗi mod |
+| profile_components | profile_mod_id, component_id, is_enabled, loader_entry_id, display_order, load_rules_json, extra_config_json. Component phải thuộc version đã chọn |
+| profile_snapshots | profile_id, version_number, snapshot_json, original_toml, change_description, created_at. Unique theo profile và version |
+| save_backups | profile_id, snapshot_id tùy chọn, version_number, backup_type, storage_path, checksum, content_checksum, original_size, compressed_size, is_locked, status, created_at |
+
+### Lưu trữ
+
+- %LOCALAPPDATA%/GameVault/ chứa Database/gamevault.db, Settings, Cache, Logs, Temp.
+- Kho tự chọn có Games/<gameId>/Mods/<modId>/<versionId>/, Profiles/<profileId>/, Backups/<profileId>/, Builds/ và Screenshots/ bên trong từng game. Archives, Imports và Recovery nằm ở cấp kho. Dùng ID ổn định khi đổi tên.
+- SQLite lưu metadata, file lớn để trên đĩa. Bản cài ứng dụng tách dữ liệu người dùng. Backup DB trước migration quan trọng, diễn tập phục hồi bằng bản sao.
+
+## 6. Giao diện và kiểm thử chấp nhận
+
+Sidebar gồm Home, Library, Mod Manager, Profiles, Save Vault, Builds, Statistics, Downloads, Activity, Settings. Nền #0B0D12, sidebar #10131A, surface #171B24, nhấn #8B5CF6, chữ #F8FAFC. Dùng chữ và biểu tượng kèm màu trạng thái.
+
+- Game Details có banner, Play, profile, backup, trạng thái ME3, mod hoạt động, cảnh báo và lần chơi gần nhất.
+- Mod Manager có toggle, tên, version, loại, thứ tự, trạng thái, panel file/dependency, Preview TOML và Apply.
+- Save Vault có timeline, khóa, ngày, dung lượng, profile và xem trước restore. Không cho restore nhầm profile mà thiếu cảnh báo.
+- Builds dùng template JSON cho thuộc tính, relic, ảnh và ghi chú. Ví dụ Sleeping Executor gắn với Daybreak. Statistics tổng hợp session theo ngày địa phương, tách phiên qua nửa đêm.
+
+| ID | Tình huống | Kết quả cần đạt |
+|---|---|---|
+| TC-01 | Import hợp lệ | Đọc đủ package và DLL |
+| TC-02 | TOML lỗi | Báo lỗi, file nguồn giữ nguyên |
+| TC-03 | Path tương đối | Trỏ đúng mod sau khi đổi thư mục xuất |
+| TC-04 | Trường lạ | Bảo toàn qua đọc–ghi–đọc |
+| TC-05 | Tắt mod | Lần launch sau không nạp mod đó |
+| TC-06 | Hai regulation.bin | Cảnh báo chỉ rõ hai nguồn |
+| TC-07 | Thiếu DLL đang bật | Chặn launch |
+| TC-08 | Chưa cài ME3 | Cho cấu hình hoặc dùng Library |
+| TC-09 | Launch hai lần | Chỉ một phiên chạy |
+| TC-10 | Ổ đầy khi backup | Save hiện tại nguyên vẹn, dừng launch nếu backup bắt buộc |
+| TC-11 | Backup hỏng | Từ chối restore |
+| TC-12 | Game đang chạy | Chặn restore |
+| TC-13 | Crash giữa restore | Phục hồi được trạng thái trước |
+| TC-14 | Update mod | Profile khác giữ phiên bản cũ |
+| TC-15 | Xóa mod đang dùng | Cảnh báo các profile phụ thuộc, không làm mất file |
+| TC-16 | Đổi profile | Đúng danh sách mod và trạng thái |
+| TC-17 | Game crash | Đóng session một lần, ghi trạng thái phù hợp |
+| TC-18 | Sleep | Không cộng thời gian ngủ |
+| TC-19 | Save không đổi | Không tạo bản tự động trùng |
+| TC-20 | Rollback profile | Xác minh đủ file và phiên bản trước khi áp dụng |
+| TC-21 | Sửa TOML bên ngoài | Báo thay đổi trước khi ghi |
+| TC-22 | Archive thoát thư mục | Từ chối, không ghi ra ngoài |
+| TC-23 | Vanilla | Không gọi ME3 |
+| TC-24 | Launcher thoát sớm | Vẫn theo dõi process game |
+| TC-25 | Save khác môi trường | Cảnh báo trước restore |
+
+Ma trận trên là kế hoạch kiểm thử. Test mẫu chỉ bao phủ một phần xử lý đường dẫn và dựng đối số CLI. Chưa nghiệm thu TC nào.
+
+## 7. Rủi ro và phát hành
+
+| Rủi ro | Tác động | Kiểm soát |
+|---|---|---|
+| Đổi schema ME3, game cập nhật hoặc DLL không tương thích | Cao | Ghi phiên bản, fixture hồi quy, profile thử, rollback |
+| Save bị ghi đè, Steam Cloud hoặc DLL cùng quản lý | Nghiêm trọng | Xác minh file đích, giữ cả hai bản, staging, nhật ký phục hồi |
+| Di chuyển thư mục, file ngoài app bị sửa | Cao | Resolve path, watcher, so checksum trước khi ghi |
+| Đầy ổ hoặc database lỗi | Cao | Kiểm tra dung lượng, retention, sao lưu DB và thử khôi phục |
+| Nhận diện process sai | Vừa | Game Definition có phiên bản, log và thử launcher giả |
+| Quá phạm vi | Cao | Hoàn thành luồng MVP trước tính năng V1.5 và V2 |
+
+Khi dùng Git, dự kiến feature/<module>/<task> → dev → release/vX.Y.Z → kiểm thử → main → tag. Ví dụ feature/me3/profile-parser. Chỉ phát hành sau khi có kết quả kiểm thử Windows, danh sách phiên bản được hỗ trợ, hướng dẫn backup và rollback. Không phân phối kèm game, save thật, mod hoặc binary ME3 trong scaffold.
