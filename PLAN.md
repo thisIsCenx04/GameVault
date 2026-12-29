@@ -2,14 +2,15 @@
 
 ## Bàn giao giữa các phiên
 
-- **P1 đang triển khai, P1.1 và P1.2 đã đạt.** Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
+- **Đã nghiệm thu P1 trên Windows x64 ngày 2026-12-29.** Việc tiếp theo là P2.1, xem thư viện và thêm game thủ công (FE-01, FE-02). Chưa bắt đầu P2.
+- P1.1 Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
 - P1.2 dùng EF Core SQLite 10.0.16. Trước khi mở cửa sổ, chạy migration InitialSettings tạo app_settings và thiết lập theme mặc định dark. Kiểm tra lịch sử migration, bật foreign key, sao lưu SQLite và kiểm tra bản sao trước khi nâng cấp DB hiện có. Dữ liệu mặc định ở %LOCALAPPDATA%/GameVault/Database/gamevault.db. Biến môi trường `GameVault__DataDirectory` thay thư mục gốc khi kiểm thử bằng đường dẫn tuyệt đối.
-- Windows x64, SDK 10.0.405. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~DatabaseTests` đạt 6/6. P0 chưa có DB phát hành, dùng SQLite giả có dữ liệu cũ để kiểm tra nâng cấp. Restore, build Release và test theo AGENTS.md đạt 39/39, 0 lỗi, 0 cảnh báo. `./scripts/test-desktop.ps1` đạt 4/4 trên bản sao tạm gồm khởi động mới, mở lại, DB hỏng và cấu hình sai. Đóng bằng thông điệp Alt+F4. Chưa có binding, đổi theme hoặc điều hướng.
+- P0 chưa có DB phát hành, dùng SQLite giả có dữ liệu cũ để kiểm tra nâng cấp. Test database ở tests/GameVault.IntegrationTests/Infrastructure/DatabaseTests.cs.
 - P1.3 đã thêm Serilog, giữ tối đa 14 file trong Logs, chỉ ghi UTC, mức độ, thao tác và tên loại lỗi. Kiểm tra lỗi cấu hình, DB và dữ liệu nhạy cảm. Build Release và test theo AGENTS.md đạt 40/40, script Desktop đạt 4/4. Chưa gây lỗi Dispatcher trực tiếp.
 - P1.4 dùng CommunityToolkit.Mvvm, MainWindowViewModel và IThemeStore. Lưu giao diện qua SQLite trước khi đổi trạng thái hiển thị. Build Release và test theo AGENTS.md đạt 41/41. `./scripts/test-desktop.ps1` đạt 4/4, gồm kích hoạt nút đổi giao diện và đọc lại nhãn sau khi mở lại.
 - P1.5 đã dựng khung WPF với 10 mục, hai bảng màu và minh họa vector. Đã xem ảnh cửa sổ thử ở hai chế độ trên Windows. Build Release và test theo AGENTS.md đạt 41/41, script Desktop đạt 4/4. Các chức năng từ P2 trở đi mới hiển thị nội dung giới thiệu.
 - P1.6 đã kết nối điều hướng 10 mục và 3 lối tắt, Esc về trang chủ, Ctrl+L tới thư viện. Build Release và test theo AGENTS.md đạt 41/41. Script Desktop đạt 4/4, đã kiểm tra từng mục, 3 lối tắt, Esc và Alt+F4 bằng UI Automation và thông điệp bàn phím. Chưa thử riêng Ctrl+L.
-- Tiếp theo P1.7 kiểm thử tích hợp lưu dữ liệu qua nhiều phiên và xử lý lỗi ghi.
+- P1.7 trên SDK 10.0.405, restore, build Release và test theo AGENTS.md đạt 41/41, 0 lỗi, 0 cảnh báo. `./scripts/test-desktop.ps1` đạt 6/6 trên thư mục tạm, kiểm tra đổi tối → sáng, khóa DB khi ghi và giữ giao diện cũ, đổi lại từ Cài đặt, mở lại, DB hỏng, cấu hình sai và kiểm tra log. Một lần đóng bằng thông điệp Alt+F4 sau lỗi ghi bị timeout, chưa xác định nguyên nhân. Đã bổ sung chờ nút hoạt động và kiểm tra cả đóng cửa sổ thông thường lẫn Alt+F4.
 
 ### Kết quả P0 đã chốt ngày 2026-12-29
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
@@ -37,7 +38,7 @@ dotnet --info
 dotnet run --project src/GameVault.Desktop/GameVault.Desktop.csproj -c Release --no-build
 ~~~
 
-Script chạy restore, build Release và toàn bộ test. Nếu môi trường hạn chế script, dùng từng lệnh trong AGENTS.md. Ứng dụng ban đầu chỉ hiện cửa sổ giới thiệu. Chưa cần Steam hay ME3 để chạy test mẫu.
+Script verify chạy restore, build Release và xUnit. Nếu môi trường hạn chế script, dùng từng lệnh trong AGENTS.md. Chạy thêm `./scripts/test-desktop.ps1` trên Windows có phiên đồ họa để kiểm tra WPF bằng bản sao tạm. Không cần Steam hay ME3. Ứng dụng hiện có điều hướng, giao diện sáng/tối và lưu thiết lập cục bộ.
 
 ### Phạm vi và trách nhiệm
 
