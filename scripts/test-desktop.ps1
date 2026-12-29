@@ -101,6 +101,7 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Silver River')
     (Wait-DesktopControl $Window Platform '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Steam')
     (Wait-DesktopControl $Window GenreText '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Adventure, RPG')
+    (Wait-DesktopControl $Window CollectionText '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Weekend, Co-op')
     Select-DesktopOption $Window Status '^.ang ch.i$'
     (Wait-DesktopControl $Window GamePath).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
     Invoke-DesktopButton $Window SaveGame
@@ -114,6 +115,7 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
     Select-DesktopOption $Window FilterPlatform '^Steam$'
     Select-DesktopOption $Window FilterGenre '^RPG$'
+    Select-DesktopOption $Window FilterCollection '^Weekend$'
     Select-DesktopOption $Window FilterStatus '^Ch.a ch.i$'
     Wait-DesktopControl $Window NoSearchResults | Out-Null
     Select-DesktopOption $Window FilterStatus '^.ang ch.i$'

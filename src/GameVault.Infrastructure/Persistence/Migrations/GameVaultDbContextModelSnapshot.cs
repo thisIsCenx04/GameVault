@@ -33,6 +33,22 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                     b.ToTable("app_settings", (string)null);
                 });
 
+            modelBuilder.Entity("GameVault.Infrastructure.Persistence.CollectionRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("collections", (string)null);
+                });
+
             modelBuilder.Entity("GameVault.Infrastructure.Persistence.ExecutableRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -152,6 +168,21 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                     b.ToTable("platforms", (string)null);
                 });
 
+            modelBuilder.Entity("collection_games", b =>
+                {
+                    b.Property<string>("collection_key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("game_id")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("collection_key", "game_id");
+
+                    b.HasIndex("game_id");
+
+                    b.ToTable("collection_games");
+                });
+
             modelBuilder.Entity("game_genres", b =>
                 {
                     b.Property<Guid>("game_id")
@@ -194,6 +225,21 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                     b.Navigation("Game");
 
                     b.Navigation("Platform");
+                });
+
+            modelBuilder.Entity("collection_games", b =>
+                {
+                    b.HasOne("GameVault.Infrastructure.Persistence.CollectionRow", null)
+                        .WithMany()
+                        .HasForeignKey("collection_key")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GameVault.Infrastructure.Persistence.GameRow", null)
+                        .WithMany()
+                        .HasForeignKey("game_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("game_genres", b =>

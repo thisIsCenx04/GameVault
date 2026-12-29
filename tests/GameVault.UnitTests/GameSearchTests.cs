@@ -127,12 +127,25 @@ public sealed class GameSearchTests
             new[] { favorite, notFavorite, otherPlatform }, "night", "steam", "rpg", "installed"));
     }
 
+    [Fact]
+    public void CollectionFilterMatchesExactCsvItemAndCombinesWithOtherFilters()
+    {
+        var matching = Entry("Nightreign", platform: "Steam", collections: "Favorites, Soulslike");
+        var substring = Entry("Nightreign", platform: "Steam", collections: "Favorites Plus");
+        var otherPlatform = Entry("Nightreign", platform: "GOG", collections: "Favorites");
+
+        Assert.Equal(new[] { matching }, GameSearch.Filter(
+            new[] { matching, substring, otherPlatform }, "night", platform: "steam", collection: "favorites"));
+        Assert.Empty(GameSearch.Filter(new[] { matching }, null, collection: "Favorites Plus"));
+    }
+
     private static GameEntry Entry(
         string title,
         string path = @"C:\Games\game.exe",
         string platform = "",
         string genres = "",
         string status = "",
-        bool isFavorite = false) =>
-        new(Guid.NewGuid(), title, path, platform, genres, status, isFavorite);
+        bool isFavorite = false,
+        string collections = "") =>
+        new(Guid.NewGuid(), title, path, platform, genres, status, isFavorite, collections);
 }

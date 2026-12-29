@@ -138,7 +138,7 @@
              TabIndex="0" AutomationProperties.Name="Tìm game theo tên" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
    </DockPanel>
    <Grid Margin="0,12,0,0">
-    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
     <StackPanel Margin="0,0,8,0">
      <Label Target="{Binding ElementName=FilterPlatform}" Content="Nền tảng" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
      <ComboBox x:Name="FilterPlatform" AutomationProperties.Name="Lọc theo nền tảng" AutomationProperties.AutomationId="FilterPlatform" ItemsSource="{Binding Platforms}"
@@ -149,10 +149,15 @@
      <ComboBox x:Name="FilterGenre" AutomationProperties.Name="Lọc theo thể loại" AutomationProperties.AutomationId="FilterGenre" ItemsSource="{Binding Genres}"
                SelectedItem="{Binding FilterGenre, Mode=TwoWay}"/>
     </StackPanel>
-    <StackPanel Grid.Column="2">
+    <StackPanel Grid.Column="2" Margin="0,0,8,0">
      <Label Target="{Binding ElementName=FilterStatus}" Content="Trạng thái" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
      <ComboBox x:Name="FilterStatus" AutomationProperties.Name="Lọc theo trạng thái" AutomationProperties.AutomationId="FilterStatus" ItemsSource="{Binding Statuses}"
                SelectedItem="{Binding FilterStatus, Mode=TwoWay}"/>
+    </StackPanel>
+    <StackPanel Grid.Column="3">
+     <Label Target="{Binding ElementName=FilterCollection}" Content="Bộ sưu tập" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
+     <ComboBox x:Name="FilterCollection" AutomationProperties.Name="Lọc theo bộ sưu tập" AutomationProperties.AutomationId="FilterCollection" ItemsSource="{Binding Collections}"
+               SelectedItem="{Binding FilterCollection, Mode=TwoWay}"/>
     </StackPanel>
    </Grid>
    <DockPanel Margin="0,8,0,0" Visibility="{Binding HasCriteria, Converter={StaticResource VisibleWhen}}">
@@ -196,6 +201,8 @@
     </Grid>
     <Label Target="{Binding ElementName=GenreText}" Content="Thể loại (phân cách bằng dấu phẩy)" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
     <TextBox x:Name="GenreText" AutomationProperties.Name="Thể loại" AutomationProperties.AutomationId="GenreText" Text="{Binding GenreText, UpdateSourceTrigger=PropertyChanged}"/>
+    <Label Target="{Binding ElementName=CollectionText}" Content="Bộ sưu tập (phân cách bằng dấu phẩy)" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
+    <TextBox x:Name="CollectionText" AutomationProperties.Name="Bộ sưu tập" AutomationProperties.AutomationId="CollectionText" Text="{Binding CollectionText, UpdateSourceTrigger=PropertyChanged}"/>
     <TextBlock AutomationProperties.AutomationId="AddError" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource Error}"
                Text="{Binding Error}" Margin="0,8,0,0" TextWrapping="Wrap">
      <TextBlock.Style>
