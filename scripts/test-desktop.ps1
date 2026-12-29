@@ -1,0 +1,68 @@
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+if (!('DesktopTestKeys' -as [type])) {
+    Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class DesktopTestKeys {
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    public static extern bool PostMessage(IntPtr window, uint message, IntPtr key, IntPtr flags);
+}
+'@
+}
+
+function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode) {
+    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
+    $start.UseShellExecute = $false
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            Start-Sleep -Milliseconds 100
+            $process.Refresh()
+            if ($process.HasExited) { throw "Early exit: $($process.ExitCode)" }
+            if ($timer.Elapsed.TotalSeconds -gt 15) { throw 'Window did not open' }
+        } until ($process.MainWindowHandle -ne 0)
+
+        $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+        if ($window.Current.Name -ne 'GameVault') { throw 'Unexpected window title' }
+        if ($ExpectedExitCode -eq 0) {
+            if ($window.Current.ClassName -ne 'Window') { throw 'Expected the WPF main window' }
+            # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
+            if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x104, [IntPtr]0x73, [IntPtr]0x20000001)) {
+                throw 'Could not send Alt+F4'
+            }
+        } else {
+            $labels = $window.FindAll([Windows.Automation.TreeScope]::Descendants,
+                [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
+            if ($window.Current.ClassName -ne '#32770' -or !($labels -match 'GameVault.*InvalidDataException')) {
+                throw 'Expected configuration error dialog'
+            }
+            if (!$process.CloseMainWindow()) { throw 'Dialog refused close' }
+        }
+        if (!$process.WaitForExit(10000)) { throw 'Desktop did not stop' }
+        if ($process.ExitCode -ne $ExpectedExitCode) { throw "Unexpected exit: $($process.ExitCode)" }
+        Write-Output "Desktop startup check passed (exit $ExpectedExitCode)"
+    } finally {
+        if (!$process.HasExited) {
+            $process.Kill()
+            $process.WaitForExit()
+        }
+        $process.Dispose()
+    }
+}
+
+$output = (Resolve-Path (Join-Path $PSScriptRoot '../src/GameVault.Desktop/bin/Release/net10.0-windows')).Path
+$copy = Join-Path ([IO.Path]::GetTempPath()) ("GameVault-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $copy | Out-Null
+try {
+    Copy-Item -Path "$output/*" -Destination $copy -Recurse
+    Test-DesktopStartup $copy 0
+    Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8
+    Test-DesktopStartup $copy 1
+} finally {
+    if ((Split-Path $copy -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
+        (Split-Path $copy -Leaf) -match '^GameVault-[a-f0-9-]{36}$') {
+        Remove-Item -LiteralPath $copy -Recurse -Force
+    }
+}

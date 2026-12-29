@@ -2,7 +2,11 @@
 
 ## Bàn giao giữa các phiên
 
-- **Đã chốt P0 ở mức PoC ngày 2026-12-29.** Bước tiếp theo là P1.1, tích hợp Generic Host và DI vào Desktop. Chưa bắt đầu P1.
+- **P1 đang triển khai, P1.1 đã đạt.** Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
+- Windows x64, SDK 10.0.405. Restore, build Release và test theo AGENTS.md đạt 33/33, 0 lỗi, 0 cảnh báo. Sau build chạy `./scripts/test-desktop.ps1` trên Windows có phiên đồ họa, đạt 2/2 với bản sao tạm. Mở và đóng bằng thông điệp Alt+F4 trả mã 0. appsettings.json sai cú pháp hiện lỗi và trả mã 1. Cửa sổ hiện chỉ có nội dung tĩnh, chưa có binding hoặc điều hướng.
+- Tiếp theo **P1.2** trên `feature/database/initial-migration`, thêm EF Core SQLite và migration đầu tiên, kiểm thử database mới, nâng cấp và giữ dữ liệu mẫu sau khi mở lại. Chưa dùng dữ liệu game thật.
+
+### Kết quả P0 đã chốt ngày 2026-12-29
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
 - Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Sau mỗi công việc, merge nhánh con vào `dev` local, kiểm thử tích hợp rồi publish `dev` theo [AGENTS.md](AGENTS.md).
 - Bản checkout sạch sau sửa .gitignore đạt 3/3 test nền. Đã thêm hai fixture Nightreign giả và Tomlyn 2.11.6 trong project test. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileFixtureTests` đạt 2/2. Chạy lại restore, build Release, test toàn solution theo AGENTS.md đạt 5/5, 0 cảnh báo. Đã kiểm tra cú pháp lỗi, đường dẫn Unicode, package, native và trường lạ qua vòng đọc–ghi–đọc trong bộ nhớ.
@@ -15,7 +19,6 @@
 - P0.4b ngày 2026-12-29, quan sát chỉ đọc phiên người dùng mở bằng profile nguồn. Me3_Manager → me3.exe → me3-launcher.exe → nightreign.exe. Đường dẫn game khớp Steam. Trong 8 native của profile, 7 DLL đang bật đều được nạp đúng đường dẫn, gồm nrsc.dll. DLL tắt không xuất hiện. Sau khi thoát chỉ còn Manager trong chuỗi này. Theo dõi nightreign.exe theo PID và thời gian bắt đầu, không tính thời gian Manager.
 - Game bắt đầu 00:55:28 UTC. Metadata file .co2 khớp tên trong profile và .co2.bak cùng cập nhật lúc 00:57:30 UTC, .sl2 giữ mốc cũ. Không đọc nội dung save. Thời điểm ghi file không xác định chính xác giờ thoát hoặc DLL thực hiện ghi.
 - P0.4c ảnh người dùng cung cấp ghi Daybreak 2.1.9-Hotfix1 (2.1.9.1). Đây là phiên bản gói dùng làm mốc PoC. Chưa đối chiếu từng binary hoặc chạy profile xuất từ GameVault. Chỉ thử bản xuất và vai trò DLL trên môi trường cô lập khi được phép.
-- Cập nhật mục này theo [AGENTS.md](AGENTS.md) khi tiến độ thay đổi. Các ô bên dưới chỉ đánh dấu sau nghiệm thu.
 
 ## 1. Mục tiêu và cách chạy
 
