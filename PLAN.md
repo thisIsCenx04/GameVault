@@ -2,8 +2,10 @@
 
 ## Bàn giao giữa các phiên
 
+- **P2.6 FE-08** thêm và rời nhiều bộ sưu tập bằng tên phân cách dấu phẩy khi sửa game, lọc kết hợp. Migration GameCollections, build Release và test theo AGENTS.md đạt 70/70, scripts/test-desktop.ps1 đạt 7/7. Tiếp theo FE-09 ảnh game.
+
 - Điều phối dự án theo AGENTS.md. Codex CLI 0.145.0 đọc cấu hình Astra 6.3 medium, 4 luồng và độ sâu 1 qua `config/read`. Đã kiểm tra 3 file vai trò bằng tomllib và chạy thử 3 nhóm chỉ đọc với model chỉ định trực tiếp. Chưa kiểm chứng tự chọn vai trò trong phiên mới.
-- **P2.5 FE-07 đã đạt trên Windows x64.** Nút sao lưu yêu thích theo ID game. Bộ lọc yêu thích kết hợp với tìm kiếm và FE-06. Migration GameFavorites thêm games.is_favorite, mặc định tắt cho game cũ. Tiếp theo FE-08 bộ sưu tập.
+- **P2.5 FE-07 đã đạt trên Windows x64.** Nút sao lưu yêu thích theo ID game. Bộ lọc yêu thích kết hợp với tìm kiếm và FE-06. Migration GameFavorites thêm games.is_favorite, mặc định tắt cho game cũ.
 - `dotnet test GameVault.slnx -c Release --filter 'FullyQualifiedName~Favorite|FullyQualifiedName~LibraryUpgrade'` đạt 5/5. Restore, build Release và test theo AGENTS.md đạt 67/67, không lỗi hay cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7 với dữ liệu giả, gồm đổi tên, mở lại, bỏ thích khi lọc và giữ nguyên lựa chọn khi SQLite bị khóa. Đã xem hai giao diện, Impeccable detect --json --changed không báo lỗi. Nút sao được thử bằng UI Automation, chưa thử riêng phím Space.
 - **P2.4 FE-06 đã đạt trên Windows x64.** Lọc kết hợp tên, nền tảng của bản cài, thể loại và trạng thái chơi. Các trường tùy chọn do người dùng nhập khi thêm hoặc sửa. Thể loại phân cách bằng dấu phẩy. Game cũ có thể tìm qua Chưa phân loại. Chưa tự nhận diện từ Steam.
 - Migration LibraryFilters thêm platforms, genres, game_genres, liên kết nền tảng và trạng thái. Đã kiểm tra DB mới, nâng cấp từ GameLibrary và đọc lại bản sao lưu bằng SQLite tạm. Restore, build Release và test theo AGENTS.md đạt 63/63, không lỗi hay cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, bao gồm đổi bộ lọc, xóa truy vấn và sửa/xóa game khi đang lọc. Đã xem hai giao diện, Impeccable detect --json --changed không báo lỗi. Đã kiểm tra Esc và Alt+F4, chọn mục qua UI Automation, chưa thử riêng phím mũi tên trong danh sách thả xuống.
@@ -109,7 +111,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 - [x] FE-05 · Tìm kiếm
 - [x] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
 - [x] FE-07 · Yêu thích
-- [ ] FE-08 · Bộ sưu tập
+- [x] FE-08 · Bộ sưu tập
 - [ ] FE-09 · Đổi cover, banner và logo
 - [ ] FE-10 · Xem chi tiết
 - [ ] FE-11 · Mở thư mục cài đặt

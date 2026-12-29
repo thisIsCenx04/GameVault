@@ -23,17 +23,20 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     public IReadOnlyList<string> PlayStatuses { get; } = [Unset, "Chưa chơi", "Đang chơi", "Đã hoàn thành", "Tạm dừng"];
     [ObservableProperty] private string platform = "";
     [ObservableProperty] private string genreText = "";
+    [ObservableProperty] private string collectionText = "";
     [ObservableProperty] private string status = Unset;
 
     public IReadOnlyList<FilterOption> Platforms { get; private set; } = [All];
     public IReadOnlyList<FilterOption> Genres { get; private set; } = [All];
     public IReadOnlyList<FilterOption> Statuses { get; private set; } = [All];
+    public IReadOnlyList<FilterOption> Collections { get; private set; } = [All];
     [ObservableProperty] private FilterOption filterPlatform = All;
     [ObservableProperty] private FilterOption filterGenre = All;
     [ObservableProperty] private FilterOption filterStatus = All;
+    [ObservableProperty] private FilterOption filterCollection = All;
     [ObservableProperty] private bool favoritesOnly;
     [ObservableProperty] private string? favoriteError;
-    public bool HasFilters => FavoritesOnly || FilterPlatform != All || FilterGenre != All || FilterStatus != All;
+    public bool HasFilters => FavoritesOnly || FilterPlatform != All || FilterGenre != All || FilterStatus != All || FilterCollection != All;
     public bool HasCriteria => HasSearch || HasFilters;
 
     private static FilterOption[] Options(IEnumerable<string> values, FilterOption selected) =>
@@ -45,7 +48,7 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     private void ClearFilters()
     {
         FavoritesOnly = false;
-        FilterPlatform = FilterGenre = FilterStatus = All;
+        FilterPlatform = FilterGenre = FilterStatus = FilterCollection = All;
     }
 
     [RelayCommand]
@@ -95,9 +98,11 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Platforms = Options(value.Select(g => g.Platform), FilterPlatform);
         Genres = Options(value.SelectMany(g => g.Genres.Split(',', StringSplitOptions.TrimEntries)), FilterGenre);
         Statuses = Options(PlayStatuses.Skip(1).Concat(value.Select(g => g.Status)), FilterStatus);
+        Collections = Options(value.SelectMany(g => g.Collections.Split(',', StringSplitOptions.TrimEntries)), FilterCollection);
         OnPropertyChanged(nameof(Platforms));
         OnPropertyChanged(nameof(Genres));
         OnPropertyChanged(nameof(Statuses));
+        OnPropertyChanged(nameof(Collections));
         RefreshResults();
     }
 
@@ -105,11 +110,12 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     partial void OnFilterPlatformChanged(FilterOption value) => RefreshResults();
     partial void OnFilterGenreChanged(FilterOption value) => RefreshResults();
     partial void OnFilterStatusChanged(FilterOption value) => RefreshResults();
+    partial void OnFilterCollectionChanged(FilterOption value) => RefreshResults();
     partial void OnFavoritesOnlyChanged(bool value) => RefreshResults();
 
     private void RefreshResults()
     {
-        var results = GameSearch.Filter(Games, SearchText, FilterPlatform.Value, FilterGenre.Value, FilterStatus.Value, FavoritesOnly);
+        var results = GameSearch.Filter(Games, SearchText, FilterPlatform.Value, FilterGenre.Value, FilterStatus.Value, FavoritesOnly, FilterCollection.Value);
         // Preserve row controls and their automation peers when only the criteria changed.
         if (!FilteredGames.SequenceEqual(results))
             FilteredGames = results;
@@ -178,6 +184,7 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         ExecutablePath = game.ExecutablePath;
         Platform = game.Platform;
         GenreText = game.Genres;
+        CollectionText = game.Collections;
         Status = game.Status.Length == 0 ? Unset : game.Status;
         Editing = true;
     }
@@ -188,7 +195,7 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Editing = false;
         Original = null;
         Title = ExecutablePath = "";
-        Platform = GenreText = "";
+        Platform = GenreText = CollectionText = "";
         Status = Unset;
         Error = null;
     }
@@ -208,8 +215,8 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
             var path = ExecutablePath.Trim().Trim('"');
             var playStatus = Status == Unset ? "" : Status;
             var entry = Original is null
-                ? await library.AddAsync(Title, path, token, Platform, GenreText, playStatus)
-                : await library.UpdateAsync(Original, Title, path, token, Platform, GenreText, playStatus);
+                ? await library.AddAsync(Title, path, token, Platform, GenreText, playStatus, CollectionText)
+                : await library.UpdateAsync(Original, Title, path, token, Platform, GenreText, playStatus, CollectionText);
             if (entry is null)
             {
                 Error = "Tệp này đã có trong thư viện. Hãy chọn tệp khác.";

@@ -44,6 +44,16 @@ public sealed class GameVaultDbContext(DbContextOptions<GameVaultDbContext> opti
             right => right.HasOne(typeof(GenreRow)).WithMany().HasForeignKey("genre_key"),
             left => left.HasOne(typeof(GameRow)).WithMany().HasForeignKey("game_id"));
 
+        var collection = modelBuilder.Entity<CollectionRow>();
+        collection.ToTable("collections");
+        collection.HasKey(c => c.Key);
+        collection.Property(c => c.Key).HasColumnName("key");
+        collection.Property(c => c.Name).HasColumnName("name");
+        game.HasMany(g => g.Collections).WithMany().UsingEntity(
+            "collection_games",
+            right => right.HasOne(typeof(CollectionRow)).WithMany().HasForeignKey("collection_key"),
+            left => left.HasOne(typeof(GameRow)).WithMany().HasForeignKey("game_id"));
+
         var installation = modelBuilder.Entity<InstallationRow>();
         installation.ToTable("game_installations");
         installation.Property(i => i.Id).HasColumnName("id");

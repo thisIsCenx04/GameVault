@@ -11,6 +11,7 @@ internal sealed class GameRow
     public string Status { get; set; } = string.Empty;
     public bool IsFavorite { get; set; }
     public List<GenreRow> Genres { get; set; } = [];
+    public List<CollectionRow> Collections { get; set; } = [];
 }
 
 internal sealed class InstallationRow
@@ -33,6 +34,12 @@ internal sealed class GenreRow
     public required string Name { get; init; }
 }
 
+internal sealed class CollectionRow
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+}
+
 internal sealed class ExecutableRow
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -44,15 +51,15 @@ internal sealed class ExecutableRow
 internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory) : IGameLibrary
 {
     public Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token,
-        string? platform = null, string? genres = null, string? status = null) =>
-        SaveAsync(null, title, executablePath, token, platform, genres, status);
+        string? platform = null, string? genres = null, string? status = null, string? collections = null) =>
+        SaveAsync(null, title, executablePath, token, platform, genres, status, collections);
 
     public Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token,
-        string? platform = null, string? genres = null, string? status = null) =>
-        SaveAsync(original, title, executablePath, token, platform, genres, status);
+        string? platform = null, string? genres = null, string? status = null, string? collections = null) =>
+        SaveAsync(original, title, executablePath, token, platform, genres, status, collections);
 
     private Task<GameEntry?> SaveAsync(GameEntry? original, string title, string executablePath, CancellationToken token,
-        string? platform, string? genres, string? status) =>
+        string? platform, string? genres, string? status, string? collections) =>
         Task.Run<GameEntry?>(async () =>
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -106,6 +113,11 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
                 row.Installation.Game.Status = status.Trim();
             }
 
+            if (collections is not null)
+            {
+                row.Installation.Game.Collections = await ResolveCollectionsAsync(db, collections, token);
+            }
+
             try
             {
                 await db.SaveChangesAsync(token);
@@ -134,9 +146,7 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
 
     private static async Task<List<GenreRow>> ResolveGenresAsync(GameVaultDbContext db, string genres, CancellationToken token)
     {
-        var names = genres.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        var requested = names.Select(name => new GenreRow { Key = name.ToUpperInvariant(), Name = name }).ToArray();
+        var requested = ParseNames(genres).Select(name => new GenreRow { Key = name.ToUpperInvariant(), Name = name }).ToArray();
         if (requested.Length == 0)
         {
             return [];
@@ -147,6 +157,26 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
             .ToDictionaryAsync(genre => genre.Key, token);
         return requested.Select(genre => existing.GetValueOrDefault(genre.Key) ?? genre).ToList();
     }
+
+    private static async Task<List<CollectionRow>> ResolveCollectionsAsync(GameVaultDbContext db, string collections,
+        CancellationToken token)
+    {
+        var requested = ParseNames(collections)
+            .Select(name => new CollectionRow { Key = name.ToUpperInvariant(), Name = name }).ToArray();
+        if (requested.Length == 0)
+        {
+            return [];
+        }
+
+        var keys = requested.Select(collection => collection.Key).ToArray();
+        var existing = await db.Set<CollectionRow>().Where(collection => keys.Contains(collection.Key))
+            .ToDictionaryAsync(collection => collection.Key, token);
+        return requested.Select(collection => existing.GetValueOrDefault(collection.Key) ?? collection).ToList();
+    }
+
+    private static IEnumerable<string> ParseNames(string names) =>
+        names.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
     private static async Task<ExecutableRow> FindCurrentAsync(GameVaultDbContext db, GameEntry original, CancellationToken token)
     {
@@ -164,14 +194,18 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
     private static IQueryable<ExecutableRow> WithMetadata(GameVaultDbContext db) =>
         db.Set<ExecutableRow>()
             .Include(e => e.Installation).ThenInclude(i => i.Platform)
-            .Include(e => e.Installation).ThenInclude(i => i.Game).ThenInclude(g => g.Genres);
+            .Include(e => e.Installation).ThenInclude(i => i.Game).ThenInclude(g => g.Genres)
+            .Include(e => e.Installation).ThenInclude(i => i.Game).ThenInclude(g => g.Collections)
+            .AsSingleQuery();
 
     private static GameEntry ToEntry(ExecutableRow row)
     {
         var game = row.Installation.Game;
         var genres = string.Join(", ", game.Genres.Select(genre => genre.Name).Order(StringComparer.OrdinalIgnoreCase));
+        var collections = string.Join(", ", game.Collections.Select(collection => collection.Name)
+            .Order(StringComparer.OrdinalIgnoreCase));
         return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty,
-            genres, game.Status, game.IsFavorite);
+            genres, game.Status, game.IsFavorite, collections);
     }
 
     public Task SetFavoriteAsync(GameEntry original, bool isFavorite, CancellationToken token) =>

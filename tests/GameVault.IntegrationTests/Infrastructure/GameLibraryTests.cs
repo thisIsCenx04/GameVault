@@ -119,6 +119,41 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task CollectionsRoundTripTrimDuplicatesAndRemainIndependentWhenEditedOrRemoved()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        var secondPath = Path.Combine(root.FullName, "second.exe");
+        await File.WriteAllTextAsync(Executable, "one");
+        await File.WriteAllTextAsync(secondPath, "two");
+
+        var first = (await library.AddAsync("Same Name", Executable, default, collections: " Favorites, RPG, Favorites "))!;
+        var second = (await library.AddAsync("Same Name", secondPath, default, collections: "RPG, Backlog"))!;
+        Assert.Equal("Favorites, RPG", first.Collections);
+
+        await using var reopened = Services();
+        await reopened.InitializeDatabaseAsync();
+        var reopenedLibrary = reopened.GetRequiredService<IGameLibrary>();
+        var savedFirst = (await reopenedLibrary.ListAsync(default)).Single(game => game.GameId == first.GameId);
+        var savedSecond = (await reopenedLibrary.ListAsync(default)).Single(game => game.GameId == second.GameId);
+        Assert.Equal(first.Collections, savedFirst.Collections);
+        Assert.Equal(second.Collections, savedSecond.Collections);
+
+        var edited = await reopenedLibrary.UpdateAsync(savedFirst, savedFirst.Title, savedFirst.ExecutablePath, default,
+            collections: "Backlog, Favorites, Backlog");
+        Assert.NotNull(edited);
+        Assert.Equal("Backlog, Favorites", edited.Collections);
+        Assert.Equal("Backlog, RPG", savedSecond.Collections);
+
+        var removed = await reopenedLibrary.UpdateAsync(edited, edited.Title, edited.ExecutablePath, default,
+            collections: "");
+        Assert.NotNull(removed);
+        Assert.Equal("", removed.Collections);
+        Assert.Equal("Backlog, RPG", (await reopenedLibrary.ListAsync(default)).Single(game => game.GameId == second.GameId).Collections);
+    }
+
+    [Fact]
     public async Task NullMetadataUpdateKeepsExistingValuesAndSharedGenresStayIndependent()
     {
         await using var services = Services();
