@@ -61,11 +61,15 @@ function Test-ManualGame($Window, [string]$Directory) {
         Wait-DesktopControl $Window GameTitle $expected | Out-Null
         Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
     }
+    Invoke-DesktopButton $Window RemoveGame
+    Wait-DesktopControl $Window RemovePrompt 'Orchid Valley II' | Out-Null
+    Invoke-DesktopButton $Window CancelRemove
+    Wait-DesktopControl $Window GameTitle '^Orchid Valley II$' | Out-Null
     if ((Get-Content -LiteralPath $path) -ne 'synthetic fixture') { throw 'Fixture changed' }
 }
 
 function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError,
-    [ValidateSet('Navigate','Locked','Reset','Reopen')][string]$Scenario = 'Reopen') {
+    [ValidateSet('Navigate','Locked','Reset','Reopen','Removed')][string]$Scenario = 'Reopen') {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
     $start.UseShellExecute = $false
     $start.EnvironmentVariables['GameVault__DataDirectory'] = Join-Path $Directory 'test data'
@@ -133,8 +137,18 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
             } else {
                 Wait-DesktopControl $window ThemeToggle 's.ng$' | Out-Null
                 Invoke-DesktopButton $window OpenLibrary
-                Wait-DesktopControl $window GameTitle '^Orchid Valley II$' | Out-Null
-                Wait-DesktopControl $window LibraryCount '^1 game$' | Out-Null
+                if ($Scenario -eq 'Reopen') {
+                    Wait-DesktopControl $window GameTitle '^Orchid Valley II$' | Out-Null
+                    Wait-DesktopControl $window LibraryCount '^1 game$' | Out-Null
+                    Invoke-DesktopButton $window RemoveGame
+                    Wait-DesktopControl $window RemovePrompt 'Orchid Valley II' | Out-Null
+                    Invoke-DesktopButton $window ConfirmRemove
+                }
+                Wait-DesktopControl $window EmptyLibrary | Out-Null
+                Wait-DesktopControl $window LibraryCount '^0 game$' | Out-Null
+                if ((Get-Content -LiteralPath (Join-Path $Directory 'Game Vault Sample.exe')) -ne 'synthetic fixture') {
+                    throw 'Removal changed the fixture'
+                }
             }
             if ($Scenario -eq 'Navigate') {
                 # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
@@ -175,6 +189,7 @@ try {
     Test-DesktopStartup $copy 0 -Scenario Locked
     Test-DesktopStartup $copy 0 -Scenario Reset
     Test-DesktopStartup $copy 0 -Scenario Reopen
+    Test-DesktopStartup $copy 0 -Scenario Removed
     Set-Content -LiteralPath $database -Value 'invalid database' -Encoding UTF8
     Test-DesktopStartup $copy 1 'SqliteException'
     Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8

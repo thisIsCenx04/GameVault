@@ -36,7 +36,10 @@
            Command="{Binding BeginAddCommand}">
     <Button.Style>
      <Style TargetType="Button" BasedOn="{StaticResource Primary}">
-      <Style.Triggers><DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+       <DataTrigger Binding="{Binding ConfirmingRemoval}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      </Style.Triggers>
      </Style>
     </Button.Style>
     <StackPanel Orientation="Horizontal">
@@ -120,16 +123,39 @@
      <TextBlock Text="Chọn Thêm game để liên kết tệp .exe đầu tiên." TextWrapping="Wrap"
                 TextAlignment="Center" Foreground="{DynamicResource Subtle}"/>
     </StackPanel>
+    <StackPanel Visibility="{Binding ConfirmingRemoval, Converter={StaticResource VisibleWhen}}" Margin="0,16">
+     <StackPanel.Style>
+      <Style TargetType="StackPanel">
+       <Style.Triggers><DataTrigger Binding="{Binding RemoveCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+      </Style>
+     </StackPanel.Style>
+     <TextBlock AutomationProperties.AutomationId="RemovePrompt" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                Text="{Binding PendingRemoval.Title, StringFormat=Xóa “{0}” khỏi thư viện?}"/>
+     <TextBlock Text="{Binding PendingRemoval.ExecutablePath}" Foreground="{DynamicResource Subtle}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+     <TextBlock Text="GameVault chỉ xóa liên kết. Tệp game và bản lưu vẫn còn trên máy." TextWrapping="Wrap"/>
+     <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource Error}" AutomationProperties.LiveSetting="Assertive"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Hủy" Command="{Binding CancelRemoveCommand}" AutomationProperties.AutomationId="CancelRemove" Margin="0,0,8,0"/>
+      <Button Content="Xóa khỏi thư viện" Foreground="{DynamicResource Error}" Command="{Binding RemoveCommand}" AutomationProperties.AutomationId="ConfirmRemove"/>
+     </StackPanel>
+    </StackPanel>
     <ItemsControl ItemsSource="{Binding Games}">
      <ItemsControl.Style>
       <Style TargetType="ItemsControl">
-       <Style.Triggers><DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmingRemoval}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+       </Style.Triggers>
       </Style>
      </ItemsControl.Style>
      <ItemsControl.ItemTemplate>
       <DataTemplate>
        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,16">
         <DockPanel>
+         <Button DockPanel.Dock="Right" Content="Xóa…" VerticalAlignment="Center" Margin="8,0,0,0"
+                 AutomationProperties.AutomationId="RemoveGame" AutomationProperties.Name="{Binding Title, StringFormat=Xóa {0} khỏi thư viện}"
+                 Command="{Binding DataContext.BeginRemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                 CommandParameter="{Binding}"/>
          <Button DockPanel.Dock="Right" Content="Sửa" VerticalAlignment="Center" Margin="10,0,0,0"
                  AutomationProperties.AutomationId="EditGame" AutomationProperties.Name="{Binding Title, StringFormat=Sửa {0}}"
                  Command="{Binding DataContext.BeginEditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

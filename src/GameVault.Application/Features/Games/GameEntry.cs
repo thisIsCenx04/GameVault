@@ -11,4 +11,5 @@ public interface IGameLibrary
     // A null result means the executable is already registered.
     Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token);
     Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token);
+    Task RemoveAsync(GameEntry original, CancellationToken token);
 }
