@@ -3,7 +3,8 @@
 ## Bàn giao giữa các phiên
 
 - Điều phối dự án theo AGENTS.md. Codex CLI 0.145.0 đọc cấu hình Astra 6.3 medium, 4 luồng và độ sâu 1 qua `config/read`. Đã kiểm tra 3 file vai trò bằng tomllib và chạy thử 3 nhóm chỉ đọc với model chỉ định trực tiếp. Chưa kiểm chứng tự chọn vai trò trong phiên mới.
-- Đề xuất cho FE-05 sau khi đối chiếu ba nhóm, chưa triển khai. Kỹ thuật lọc theo tên, bỏ khoảng trắng đầu cuối và bỏ qua hoa thường, giữ thứ tự. Giao diện phân biệt thư viện trống với không có kết quả. QA kiểm tra Unicode, xóa truy vấn và thao tác thêm, sửa, xóa khi đang lọc.
+- **P2.3 FE-05 đã đạt trên Windows x64.** Tìm theo một phần tên ngay khi nhập, bỏ khoảng trắng đầu cuối, bỏ qua hoa thường, giữ dấu và thứ tự. Lọc lại sau khi thêm, sửa, xóa. Phân biệt thư viện trống với không có kết quả. Tiếp theo FE-06, cần đối chiếu nguồn dữ liệu nền tảng, thể loại và trạng thái trước khi lọc.
+- `dotnet test tests/GameVault.UnitTests -c Release --filter FullyQualifiedName~GameSearchTests` đạt 7/7. Restore, build Release và test theo AGENTS.md đạt 58/58, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, gồm lọc và thao tác với hai game giả. Đã xem ảnh sáng/tối và chạy Impeccable detect --json --changed, không có cảnh báo. Chưa thử riêng phím truy cập Alt+T.
 
 - **P2.1 đã đạt trên Windows x64, P2 chưa hoàn thành.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp.
 - FE-02 thêm game thủ công từ đường dẫn tuyệt đối tới file .exe có sẵn. Chỉ lưu tham chiếu, kiểm tra trùng theo đường dẫn chuẩn hóa không phân biệt hoa thường. Chưa nhận diện các liên kết khác đường dẫn tới cùng một file. Thư viện dùng giao diện sáng/tối theo hướng dẫn Impeccable.
@@ -11,7 +12,7 @@
 - Kiểm tra thiết kế tự động trên Windows dùng Impeccable trong `.agents/skills/impeccable` (cài riêng theo máy, nguồn pbakaus/impeccable tại 5b8a57f). `.codex/hooks.json` chạy sau chỉnh sửa và cuối lượt khi Codex đã nạp và tin cậy hook. `.agents/skills/impeccable/scripts/impeccable.cmd hooks status` báo wired, mô phỏng apply_patch nhận MainWindow.xaml. XAML chỉ được quét dạng text. Trên máy mới cần cài skill vào cùng vị trí và duyệt hook trong Codex.
 - Test ThemeContrastTests tự chạy trong xUnit và CI, không phụ thuộc Impeccable. Đã thử trên bản sao có độ tương phản 1:1 và xác nhận test báo lỗi. Restore, build Release và test theo AGENTS.md đạt 47/47 sau khi trả lại bảng màu đúng. Kiểm tra cặp màu nền đặc không thay thế kiểm tra hiển thị thực tế.
 - **P2.2 đã đạt trên Windows x64.** FE-03 sửa tên và đường dẫn, giữ ID, chặn đường dẫn trùng và bản ghi đã thay đổi. FE-04 xác nhận theo tên và đường dẫn trước khi xóa liên kết trong SQLite, giữ nguyên file game. Có thể hủy hoặc thêm lại game.
-- Test lọc GameLibraryTests đạt 7/7. Restore, build Release và test theo AGENTS.md đạt 51/51, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, đã kiểm tra hủy, xác nhận, mở lại và nội dung file giả. Đã xem giao diện xác nhận tối, Impeccable detect --json --changed không báo lỗi. Tiếp theo P2.3 FE-05 tìm kiếm trong thư viện.
+- Test lọc GameLibraryTests đạt 7/7. Restore, build Release và test theo AGENTS.md đạt 51/51, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, đã kiểm tra hủy, xác nhận, mở lại và nội dung file giả. Đã xem giao diện xác nhận tối, Impeccable detect --json --changed không báo lỗi.
 
 ### Kết quả P1 đã chốt ngày 2026-12-29
 - P1.1 Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
@@ -101,7 +102,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 - [x] FE-02 · Thêm game
 - [x] FE-03 · Sửa thông tin
 - [x] FE-04 · Xóa khỏi thư viện, giữ file game
-- [ ] FE-05 · Tìm kiếm
+- [x] FE-05 · Tìm kiếm
 - [ ] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
 - [ ] FE-07 · Yêu thích
 - [ ] FE-08 · Bộ sưu tập
