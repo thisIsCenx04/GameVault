@@ -11,9 +11,10 @@ public static class DesktopTestKeys {
 '@
 }
 
-function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode) {
+function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError) {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
     $start.UseShellExecute = $false
+    $start.EnvironmentVariables['GameVault__DataDirectory'] = Join-Path $Directory 'test data'
     $process = [Diagnostics.Process]::Start($start)
     try {
         $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -35,8 +36,8 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode) {
         } else {
             $labels = $window.FindAll([Windows.Automation.TreeScope]::Descendants,
                 [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
-            if ($window.Current.ClassName -ne '#32770' -or !($labels -match 'GameVault.*InvalidDataException')) {
-                throw 'Expected configuration error dialog'
+            if ($window.Current.ClassName -ne '#32770' -or !($labels -match "GameVault.*$ExpectedError")) {
+                throw "Expected $ExpectedError dialog"
             }
             if (!$process.CloseMainWindow()) { throw 'Dialog refused close' }
         }
@@ -58,8 +59,13 @@ New-Item -ItemType Directory -Path $copy | Out-Null
 try {
     Copy-Item -Path "$output/*" -Destination $copy -Recurse
     Test-DesktopStartup $copy 0
+    $database = Join-Path $copy 'test data/Database/gamevault.db'
+    if ((Get-Item -LiteralPath $database).Length -eq 0) { throw 'Empty database' }
+    Test-DesktopStartup $copy 0
+    Set-Content -LiteralPath $database -Value 'invalid database' -Encoding UTF8
+    Test-DesktopStartup $copy 1 'SqliteException'
     Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8
-    Test-DesktopStartup $copy 1
+    Test-DesktopStartup $copy 1 'InvalidDataException'
 } finally {
     if ((Split-Path $copy -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
         (Split-Path $copy -Leaf) -match '^GameVault-[a-f0-9-]{36}$') {
