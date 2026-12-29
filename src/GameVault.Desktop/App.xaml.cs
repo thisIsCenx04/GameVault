@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using GameVault.Desktop.Views;
+using GameVault.Desktop.ViewModels;
 using GameVault.Infrastructure.Logging;
 using GameVault.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,11 +36,14 @@ public partial class App : System.Windows.Application
             builder.Services.AddSingleton(log);
             builder.Services.AddGameVaultDatabase(Path.Combine(dataDirectory, "Database", "gamevault.db"));
             builder.Services.AddSingleton<MainWindow>();
+            builder.Services.AddSingleton<MainWindowViewModel>();
 
             using var host = builder.Build();
             var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
             operation = Operation.Database;
             await host.Services.InitializeDatabaseAsync(lifetime.ApplicationStopping);
+            var model = host.Services.GetRequiredService<MainWindowViewModel>();
+            await model.LoadAsync(lifetime.ApplicationStopping);
             operation = Operation.Startup;
             await host.StartAsync();
             try
@@ -57,6 +61,8 @@ public partial class App : System.Windows.Application
 
             operation = Operation.Shutdown;
             await host.WaitForShutdownAsync();
+            if (model.ToggleThemeCommand.ExecutionTask is { } saving)
+                await saving;
             log.Write(operation);
         }
         catch (Exception error)

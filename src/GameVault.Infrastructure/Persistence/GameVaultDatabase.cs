@@ -1,3 +1,4 @@
+using GameVault.Application.Abstractions.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public static class GameVaultDatabase
             ForeignKeys = true,
             Pooling = false
         };
+        services.AddSingleton<IThemeStore, ThemeStore>();
         return services.AddDbContextFactory<GameVaultDbContext>(options => options.UseSqlite(connection.ToString()));
     }
 
