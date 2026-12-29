@@ -18,8 +18,9 @@
 ## Quy trình Git sau P0
 
 1. Mỗi công việc được giao triển khai dùng một nhánh `feature/<module>/<task>` tạo từ `dev`. Kiểm tra nhánh local và remote trước khi tạo. Giữ nguyên `main`.
-2. Khi hoàn thành, rà soát diff, kiểm tra theo loại thay đổi và commit đúng phạm vi. Tự động publish nhánh con bằng `git push -u origin HEAD` khi đang ở đúng nhánh con. Xác minh SHA trên remote trùng với HEAD. Nếu push thất bại, giữ nhánh, báo lỗi và chưa merge. Không force push.
-3. Sau khi publish thành công, merge nhánh con về `dev` bằng `--no-ff` và chạy kiểm thử tích hợp. Quyền publish chỉ áp dụng cho nhánh con của công việc được giao. Các thao tác khác như push `dev`, reset, tạo tag hoặc phát hành ứng dụng cần yêu cầu riêng.
+2. Rà soát diff, kiểm tra theo loại thay đổi và commit đúng phạm vi. Mặc định giữ nhánh con ở local. Merge vào `dev` bằng `--no-ff` và chạy kiểm thử tích hợp.
+3. Khi kiểm thử đạt, tự động publish `dev` bằng `git push -u origin dev`. Xác minh SHA của `dev` trên origin trùng với `dev` local. Không force push.
+4. Nếu nhánh con của công việc đã được publish, chỉ xóa nhánh đó trên origin sau khi xác minh commit mới nhất của nhánh con trên remote đã nằm trong `origin/dev`. Nếu push hoặc xác minh thất bại, giữ nhánh và báo rõ. Giữ các nhánh local. Reset, tạo tag hoặc phát hành ứng dụng cần yêu cầu riêng.
 
 ## Quy tắc triển khai
 

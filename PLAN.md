@@ -4,7 +4,7 @@
 
 - **Đã chốt P0 ở mức PoC ngày 2026-12-29.** Bước tiếp theo là P1.1, tích hợp Generic Host và DI vào Desktop. Chưa bắt đầu P1.
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
-- Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Từ khi chốt P0, publish từng nhánh con đã hoàn thành lên `origin` trước khi merge về `dev` theo [AGENTS.md](AGENTS.md).
+- Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Sau mỗi công việc, merge nhánh con vào `dev` local, kiểm thử tích hợp rồi publish `dev` theo [AGENTS.md](AGENTS.md).
 - Bản checkout sạch sau sửa .gitignore đạt 3/3 test nền. Đã thêm hai fixture Nightreign giả và Tomlyn 2.11.6 trong project test. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileFixtureTests` đạt 2/2. Chạy lại restore, build Release, test toàn solution theo AGENTS.md đạt 5/5, 0 cảnh báo. Đã kiểm tra cú pháp lỗi, đường dẫn Unicode, package, native và trường lạ qua vòng đọc–ghi–đọc trong bộ nhớ.
 - P0.2 đã chuyển Tomlyn sang Integrations.ME3. Me3ProfileExporter kiểm tra profileVersion v1, đổi path của packages và natives thành đường dẫn tuyệt đối theo nguồn, đọc lại file tạm và so sánh ngữ nghĩa trước khi xuất sang file mới. Test đối chiếu SHA-256 nguồn. Chưa kiểm tra đầy đủ schema game, sự tồn tại của mod hay đường dẫn trong trường lạ.
 - `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileExporterTests` đạt 12/12. Restore, build Release và test theo AGENTS.md đạt 17/17, 0 cảnh báo.
@@ -447,4 +447,4 @@ TC-01 đến TC-04 đã được kiểm tra ở mức PoC với fixture tổng h
 | Nhận diện process sai | Vừa | Game Definition có phiên bản, log và thử launcher giả |
 | Quá phạm vi | Cao | Hoàn thành luồng MVP trước tính năng V1.5 và V2 |
 
-Tạo `feature/<module>/<task>` từ `dev`, kiểm thử, commit, publish nhánh con lên `origin`, xác minh commit rồi merge về `dev` và kiểm thử tích hợp. Giữ nguyên `main`. Chỉ phát hành ứng dụng sau khi có kết quả kiểm thử Windows, danh sách phiên bản được hỗ trợ, hướng dẫn backup và rollback. Không phân phối kèm game, save thật, mod hoặc binary ME3 trong scaffold.
+Tạo `feature/<module>/<task>` từ `dev` và mặc định giữ nhánh con ở local. Nếu nhánh con đã có trên origin, xóa nhánh remote sau khi xác minh `origin/dev` chứa commit mới nhất của nhánh đó. Giữ nguyên `main`. Chỉ phát hành ứng dụng sau khi có kết quả kiểm thử Windows, danh sách phiên bản được hỗ trợ, hướng dẫn backup và rollback. Không phân phối kèm game, save thật, mod hoặc binary ME3 trong scaffold.
