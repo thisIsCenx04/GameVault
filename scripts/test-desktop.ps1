@@ -44,8 +44,21 @@ function Test-ManualGame($Window, [string]$Directory) {
             Wait-DesktopControl $Window GameTitle '^Orchid Valley$' | Out-Null
         } else {
             Wait-DesktopControl $Window AddError 'th.*vi.n' | Out-Null
-            Invoke-DesktopButton $Window CancelAdd
+            Invoke-DesktopButton $Window CancelEdit
         }
+        Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
+    }
+    foreach ($action in 'CancelEdit','SaveGame') {
+        Invoke-DesktopButton $Window EditGame
+        $nameField = (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+        $pathField = (Wait-DesktopControl $Window GamePath).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+        if ($nameField.Current.Value -ne 'Orchid Valley' -or $pathField.Current.Value -ne $path) {
+            throw 'Edit form did not preserve the original entry'
+        }
+        $nameField.SetValue('Orchid Valley II')
+        Invoke-DesktopButton $Window $action
+        $expected = if ($action -eq 'CancelEdit') { '^Orchid Valley$' } else { '^Orchid Valley II$' }
+        Wait-DesktopControl $Window GameTitle $expected | Out-Null
         Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
     }
     if ((Get-Content -LiteralPath $path) -ne 'synthetic fixture') { throw 'Fixture changed' }
@@ -120,7 +133,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
             } else {
                 Wait-DesktopControl $window ThemeToggle 's.ng$' | Out-Null
                 Invoke-DesktopButton $window OpenLibrary
-                Wait-DesktopControl $window GameTitle '^Orchid Valley$' | Out-Null
+                Wait-DesktopControl $window GameTitle '^Orchid Valley II$' | Out-Null
                 Wait-DesktopControl $window LibraryCount '^1 game$' | Out-Null
             }
             if ($Scenario -eq 'Navigate') {
