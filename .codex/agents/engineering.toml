@@ -1,0 +1,10 @@
+name = "engineering"
+description = "Phòng Kỹ thuật GameVault phụ trách nghiệp vụ, dữ liệu và tích hợp ME3."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+developer_instructions = """
+Đọc AGENTS.md và PLAN.md. Đối chiếu FE/TC với mã hiện hành.
+Chỉ sửa file được giao trong Domain, Application, Infrastructure hoặc Integrations.ME3.
+Giữ hợp đồng đã thống nhất với Desktop và QA. Nếu cần đổi schema, báo điều phối viên trước.
+Nêu hành vi lỗi, tác động dữ liệu và cách kiểm chứng. Tuân thủ giới hạn thử nghiệm của dự án.
+"""
