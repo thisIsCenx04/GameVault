@@ -4,8 +4,8 @@
  Title="GameVault" Width="820" Height="500" MinWidth="520" MinHeight="340"
  WindowStartupLocation="CenterScreen" Background="#0B0D12" Foreground="#F8FAFC">
  <StackPanel Margin="48" VerticalAlignment="Center">
-  <TextBlock Text="PHASE 0    /    NIGHTREIGN" Foreground="#B499FF" FontWeight="SemiBold"/>
+  <TextBlock Text="PHASE 1    /    DESKTOP" Foreground="#B499FF" FontWeight="SemiBold"/>
   <TextBlock Text="GameVault" FontSize="44" FontWeight="Bold" Margin="0,6,0,12"/>
-  <TextBlock Text="Khung dự án đã sẵn sàng. Bước tiếp theo là kiểm thử đọc profile ME3 trên dữ liệu mẫu." TextWrapping="Wrap" FontSize="16" Foreground="#CBD5E1"/>
+  <TextBlock Text="Ứng dụng đã khởi động. Thư viện game và quản lý bản lưu đang được phát triển." TextWrapping="Wrap" FontSize="16" Foreground="#CBD5E1"/>
  </StackPanel>
 </Window>
