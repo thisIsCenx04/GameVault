@@ -47,7 +47,12 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                     $item = Wait-DesktopControl $window $id
                     $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
                     Wait-DesktopControl $window PageTitle ([regex]::Escape($item.Current.Name)) | Out-Null
-                    Wait-DesktopControl $window SectionDescription | Out-Null
+                    if ($id -eq 'Library') {
+                        Wait-DesktopControl $window EmptyLibrary | Out-Null
+                        Wait-DesktopControl $window LibraryCount '^0 game$' | Out-Null
+                    } else {
+                        Wait-DesktopControl $window SectionDescription | Out-Null
+                    }
                 }
                 if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x100, [IntPtr]0x1B, [IntPtr]1)) {
                     throw 'Could not send Escape'

@@ -2,7 +2,9 @@
 
 ## Bàn giao giữa các phiên
 
-- **Đã nghiệm thu P1 trên Windows x64 ngày 2026-12-29.** Việc tiếp theo là P2.1, xem thư viện và thêm game thủ công (FE-01, FE-02). Chưa bắt đầu P2.
+- **P2.1 đang triển khai.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp. Build Release, test theo AGENTS.md đạt 42/42, script Desktop đạt 6/6. Tiếp theo FE-02 thêm game thủ công.
+
+### Kết quả P1 đã chốt ngày 2026-12-29
 - P1.1 Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
 - P1.2 dùng EF Core SQLite 10.0.16. Trước khi mở cửa sổ, chạy migration InitialSettings tạo app_settings và thiết lập theme mặc định dark. Kiểm tra lịch sử migration, bật foreign key, sao lưu SQLite và kiểm tra bản sao trước khi nâng cấp DB hiện có. Dữ liệu mặc định ở %LOCALAPPDATA%/GameVault/Database/gamevault.db. Biến môi trường `GameVault__DataDirectory` thay thư mục gốc khi kiểm thử bằng đường dẫn tuyệt đối.
 - P0 chưa có DB phát hành, dùng SQLite giả có dữ liệu cũ để kiểm tra nâng cấp. Test database ở tests/GameVault.IntegrationTests/Infrastructure/DatabaseTests.cs.
@@ -86,7 +88,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 
 ### M01 · Game Library
 
-- [ ] FE-01 · Xem thư viện
+- [x] FE-01 · Xem thư viện
 - [ ] FE-02 · Thêm game
 - [ ] FE-03 · Sửa thông tin
 - [ ] FE-04 · Xóa khỏi thư viện, giữ file game

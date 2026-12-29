@@ -7,12 +7,14 @@ namespace GameVault.Desktop.ViewModels;
 
 public sealed record Section(string Id, string Icon, string Title, string Description);
 
-public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : ObservableObject
+public partial class MainWindowViewModel(IThemeStore store, OperationLog log, LibraryViewModel library) : ObservableObject
 {
+    public LibraryViewModel Library { get; } = library;
+
     public IReadOnlyList<Section> Sections { get; } =
     [
         new("Home", "\uE80F", "Trang chủ", "Game, bản lưu và hồ sơ mod trên máy này."),
-        new("Library", "\uE8F1", "Thư viện", "Chưa có game. Tính năng thêm game và quét Steam sẽ có ở P2."),
+        new("Library", "\uE8F1", "Thư viện", "Game trên máy này"),
         new("Mods", "\uE74C", "Quản lý mod", "Chưa có mod. Tính năng nhập và sắp xếp mod sẽ có ở P4."),
         new("Profiles", "\uE77B", "Hồ sơ", "Chưa có hồ sơ. Tính năng tạo và chuyển hồ sơ sẽ có ở P4."),
         new("Saves", "\uE74E", "Kho bản lưu", "Chưa có bản sao. Tính năng sao lưu và khôi phục sẽ có ở P5."),
@@ -44,6 +46,7 @@ public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : 
     {
         Navigate("Home");
         IsLight = await store.IsLightAsync(token);
+        await Library.LoadAsync(token);
     }
 
     [RelayCommand]

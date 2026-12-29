@@ -37,6 +37,7 @@ public partial class App : System.Windows.Application
             builder.Services.AddGameVaultDatabase(Path.Combine(dataDirectory, "Database", "gamevault.db"));
             builder.Services.AddSingleton<MainWindow>();
             builder.Services.AddSingleton<MainWindowViewModel>();
+            builder.Services.AddSingleton<LibraryViewModel>();
 
             using var host = builder.Build();
             var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();

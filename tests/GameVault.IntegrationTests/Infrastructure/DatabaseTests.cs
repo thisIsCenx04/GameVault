@@ -1,7 +1,10 @@
 using GameVault.Application.Abstractions.Persistence;
+using GameVault.Application.Features.Games;
 using GameVault.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -15,6 +18,33 @@ public sealed class DatabaseTests : IDisposable
 
     private ServiceProvider BuildServices() =>
         new ServiceCollection().AddGameVaultDatabase(FilePath).BuildServiceProvider();
+
+    [Fact]
+    public async Task LibraryMigrationPreservesP1ThemeAndListsLinkedExecutables()
+    {
+        root.CreateSubdirectory("Database");
+        await using var services = BuildServices();
+        var factory = services.GetRequiredService<IDbContextFactory<GameVaultDbContext>>();
+        await using (var old = await factory.CreateDbContextAsync())
+        {
+            await old.GetService<IMigrator>().MigrateAsync("20261229011507_InitialSettings");
+            await old.Database.ExecuteSqlRawAsync("UPDATE app_settings SET value = 'light' WHERE key = 'theme'");
+        }
+        await services.InitializeDatabaseAsync();
+        Assert.True(await services.GetRequiredService<IThemeStore>().IsLightAsync(default));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(FilePath)!, "*.bak"));
+        var library = services.GetRequiredService<IGameLibrary>();
+        Assert.Empty(await library.ListAsync(default));
+
+        await using var db = await factory.CreateDbContextAsync();
+        var game = Guid.NewGuid();
+        var installation = Guid.NewGuid();
+        var file = Path.Combine(root.FullName, "Game mẫu.exe");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO games (id,title) VALUES ({game},'Game mẫu')");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO game_installations (id,game_id,directory) VALUES ({installation},{game},{root.FullName})");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO game_executables (id,installation_id,path,path_key) VALUES ({Guid.NewGuid()},{installation},{file},{file.ToUpperInvariant()})");
+        Assert.Equal(new GameEntry(game, "Game mẫu", file), Assert.Single(await library.ListAsync(default)));
+    }
 
     [Fact]
     public async Task ThemeStoreUsesDefaultAndPersistsOnlySuccessfulChanges()

@@ -20,6 +20,27 @@ public sealed class GameVaultDbContext(DbContextOptions<GameVaultDbContext> opti
         settings.HasKey(s => s.Key);
         settings.Property(s => s.Key).HasColumnName("key");
         settings.Property(s => s.Value).HasColumnName("value");
+
+        var game = modelBuilder.Entity<GameRow>();
+        game.ToTable("games");
+        game.Property(g => g.Id).HasColumnName("id");
+        game.Property(g => g.Title).HasColumnName("title");
+
+        var installation = modelBuilder.Entity<InstallationRow>();
+        installation.ToTable("game_installations");
+        installation.Property(i => i.Id).HasColumnName("id");
+        installation.Property(i => i.Directory).HasColumnName("directory");
+        installation.HasOne(i => i.Game).WithMany().HasForeignKey("game_id")
+            .IsRequired().OnDelete(DeleteBehavior.Restrict);
+
+        var executable = modelBuilder.Entity<ExecutableRow>();
+        executable.ToTable("game_executables");
+        executable.Property(e => e.Id).HasColumnName("id");
+        executable.Property(e => e.Path).HasColumnName("path");
+        executable.Property(e => e.PathKey).HasColumnName("path_key");
+        executable.HasIndex(e => e.PathKey).IsUnique();
+        executable.HasOne(e => e.Installation).WithMany().HasForeignKey("installation_id")
+            .IsRequired().OnDelete(DeleteBehavior.Restrict);
     }
 }
 
