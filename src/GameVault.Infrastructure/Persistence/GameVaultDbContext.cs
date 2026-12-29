@@ -61,6 +61,8 @@ public sealed class GameVaultDbContext(DbContextOptions<GameVaultDbContext> opti
         installation.ToTable("game_installations");
         installation.Property(i => i.Id).HasColumnName("id");
         installation.Property(i => i.Directory).HasColumnName("directory");
+        installation.Property(i => i.SteamAppId).HasColumnName("steam_app_id");
+        installation.HasIndex(i => i.SteamAppId).IsUnique();
         installation.HasOne(i => i.Platform).WithMany().HasForeignKey("platform_key")
             .OnDelete(DeleteBehavior.Restrict);
         installation.HasOne(i => i.Game).WithMany().HasForeignKey("game_id")

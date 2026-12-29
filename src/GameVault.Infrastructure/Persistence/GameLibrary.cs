@@ -23,6 +23,7 @@ internal sealed class InstallationRow
     public required GameRow Game { get; init; }
     public required string Directory { get; set; }
     public PlatformRow? Platform { get; set; }
+    public uint? SteamAppId { get; set; }
 }
 
 internal sealed class PlatformRow
@@ -104,6 +105,7 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
                 row = await FindCurrentAsync(db, original, token);
                 row.Installation.Game.Title = title.Trim();
                 row.Installation.Directory = directory;
+                if (row.PathKey != key) row.Installation.SteamAppId = null;
                 row.Path = path;
                 row.PathKey = key;
             }
@@ -261,8 +263,81 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
         var collections = string.Join(", ", game.Collections.Select(collection => collection.Name)
             .Order(StringComparer.OrdinalIgnoreCase));
         return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty,
-            genres, game.Status, game.IsFavorite, collections, game.CoverPath, game.BannerPath, game.LogoPath);
+            genres, game.Status, game.IsFavorite, collections, game.CoverPath, game.BannerPath, game.LogoPath,
+            row.Installation.SteamAppId);
     }
+
+    public Task<ImportResult> ImportAsync(IReadOnlyList<DetectedGame> games, CancellationToken token) =>
+        Task.Run(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(token);
+            await using var transaction = await db.Database.BeginTransactionAsync(token);
+            var rows = await db.Set<ExecutableRow>().Include(e => e.Installation).ThenInclude(i => i.Platform)
+                .ToListAsync(token);
+            var byPath = rows.ToDictionary(e => e.PathKey);
+            var bySteam = rows.Where(e => e.Installation.SteamAppId.HasValue)
+                .ToDictionary(e => e.Installation.SteamAppId!.Value);
+            PlatformRow? steam = null;
+            int added = 0, updated = 0, skipped = 0;
+            foreach (var item in games)
+            {
+                token.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(item.Title) || !Path.IsPathFullyQualified(item.ExecutablePath) ||
+                    !Path.GetExtension(item.ExecutablePath).Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                    !File.Exists(item.ExecutablePath))
+                {
+                    skipped++;
+                    continue;
+                }
+                var path = Path.GetFullPath(item.ExecutablePath);
+                var key = path.ToUpperInvariant();
+                var directory = Path.GetDirectoryName(path)!;
+                var appId = item.SteamAppId;
+                if (appId != 0) steam ??= await ResolvePlatformAsync(db, "Steam", token);
+                if (byPath.TryGetValue(key, out var existing))
+                {
+                    if (appId != 0 && existing.Installation.SteamAppId is null && !bySteam.ContainsKey(appId))
+                    {
+                        existing.Installation.SteamAppId = appId;
+                        existing.Installation.Platform ??= steam;
+                        bySteam.Add(appId, existing);
+                        updated++;
+                    }
+                    continue;
+                }
+                if (bySteam.TryGetValue(appId, out var moved))
+                {
+                    if (File.Exists(moved.Path))
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    byPath.Remove(moved.PathKey);
+                    moved.Path = path;
+                    moved.PathKey = key;
+                    moved.Installation.Directory = directory;
+                    byPath.Add(key, moved);
+                    updated++;
+                    continue;
+                }
+                var row = new ExecutableRow
+                {
+                    Path = path, PathKey = key,
+                    Installation = new InstallationRow
+                    {
+                        Game = new GameRow { Title = item.Title.Trim() }, Directory = directory,
+                        Platform = appId == 0 ? null : steam, SteamAppId = appId == 0 ? null : appId
+                    }
+                };
+                db.Add(row);
+                byPath.Add(key, row);
+                if (appId != 0) bySteam.Add(appId, row);
+                added++;
+            }
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+            return new ImportResult(added, updated, skipped);
+        }, token);
 
     public Task SetFavoriteAsync(GameEntry original, bool isFavorite, CancellationToken token) =>
         Task.Run(async () =>

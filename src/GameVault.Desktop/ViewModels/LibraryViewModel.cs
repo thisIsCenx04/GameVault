@@ -17,8 +17,40 @@ public sealed record FilterOption(string? Value)
     };
 }
 
-public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : ObservableObject
+public partial class LibraryViewModel(IGameLibrary library, OperationLog log, ISteamScanner scanner) : ObservableObject
 {
+    [ObservableProperty] private string steamRoot = "";
+    [ObservableProperty] private string? scanMessage;
+
+    [RelayCommand(IncludeCancelCommand = true)]
+    private async Task ScanSteamAsync(CancellationToken token)
+    {
+        var root = SteamRoot.Trim().Trim('"');
+        ScanMessage = "Đang tìm game…";
+        try
+        {
+            var scan = await scanner.ScanAsync(root.Length == 0 ? null : root, token);
+            var imported = await library.ImportAsync(scan.Games, token);
+            await LoadAsync(CancellationToken.None);
+            ScanMessage = $"Tìm thấy {scan.Games.Count} game. Đã thêm {imported.Added}, cập nhật {imported.Updated}, bỏ qua {scan.Skipped + imported.Skipped}.";
+            log.Write(Operation.Scan);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            ScanMessage = "Đã hủy quét.";
+        }
+        catch (Exception error)
+        {
+            log.Write(Operation.Scan, error);
+            ScanMessage = error switch
+            {
+                DirectoryNotFoundException or ArgumentException => "Không tìm thấy Steam. Chọn thư mục chứa steamapps.",
+                InvalidDataException => "Không đọc được cấu hình nhận diện game. Kiểm tra thư mục definitions.",
+                _ => "Không thể hoàn tất quét. Kiểm tra quyền truy cập và thử lại."
+            };
+        }
+    }
+
     private static readonly FilterOption All = new(Value: null);
     private const string Unset = "Chưa phân loại";
     public IReadOnlyList<string> PlayStatuses { get; } = [Unset, "Chưa chơi", "Đang chơi", "Đã hoàn thành", "Tạm dừng"];

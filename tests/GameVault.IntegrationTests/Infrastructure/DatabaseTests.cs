@@ -51,6 +51,7 @@ public sealed class DatabaseTests : IDisposable
     [InlineData("20261229022508_LibraryFilters")]
     [InlineData("20261229074133_GameFavorites")]
     [InlineData("20261229074942_GameCollections")]
+    [InlineData("20261229075240_GameArtwork")]
     public async Task LibraryUpgradeKeepsExistingInstallationAndBacksUpOldDatabase(string migration)
     {
         root.CreateSubdirectory("Database");

@@ -35,6 +35,14 @@ public partial class LibraryView : System.Windows.Controls.UserControl
         GameName.SelectAll();
     }
 
+    private void BrowseSteamRoot(object sender, RoutedEventArgs args)
+    {
+        var dialog = new OpenFolderDialog { Title = "Chọn thư mục Steam" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        SteamRoot.Text = dialog.FolderName;
+        SteamRoot.Focus();
+    }
+
     private void BrowseArtwork(object sender, RoutedEventArgs args)
     {
         var dialog = new OpenFileDialog
