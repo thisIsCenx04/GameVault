@@ -9,7 +9,31 @@ namespace GameVault.Desktop.ViewModels;
 public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : ObservableObject
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGames))]
     private IReadOnlyList<GameEntry> games = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearch))]
+    private string searchText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoResults))]
+    private IReadOnlyList<GameEntry> filteredGames = [];
+
+    public bool HasGames => Games.Count > 0;
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+    public bool HasNoResults => HasGames && FilteredGames.Count == 0;
+
+    partial void OnGamesChanged(IReadOnlyList<GameEntry> value)
+    {
+        if (value.Count == 0) ClearSearch();
+        FilteredGames = GameSearch.Filter(value, SearchText);
+    }
+
+    partial void OnSearchTextChanged(string value) => FilteredGames = GameSearch.Filter(Games, value);
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = "";
 
     [ObservableProperty] private bool editing;
     [ObservableProperty]

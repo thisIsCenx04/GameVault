@@ -68,6 +68,38 @@ function Test-ManualGame($Window, [string]$Directory) {
     if ((Get-Content -LiteralPath $path) -ne 'synthetic fixture') { throw 'Fixture changed' }
 }
 
+function Test-LibrarySearch($Window, [string]$Directory) {
+    $search = (Wait-DesktopControl $Window LibrarySearch 'T.m game theo t.n').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+    $search.SetValue('  riVER  ')
+    Wait-DesktopControl $Window NoSearchResults 'Kh.ng t.m th.y game' | Out-Null
+    Wait-DesktopControl $Window SearchResultCount '^0 k.t qu.$' | Out-Null
+    $path = Join-Path $Directory 'River.exe'
+    Set-Content -LiteralPath $path -Value 'second fixture'
+    Invoke-DesktopButton $Window BeginAdd
+    (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Silver River')
+    (Wait-DesktopControl $Window GamePath).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+    Invoke-DesktopButton $Window SaveGame
+    Wait-DesktopControl $Window LibraryCount '^2 game$' | Out-Null
+    Wait-DesktopControl $Window SearchResultCount '^1 k.t qu.$' | Out-Null
+    Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
+    Invoke-DesktopButton $Window EditGame
+    (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Silver Lake')
+    Invoke-DesktopButton $Window SaveGame
+    Wait-DesktopControl $Window NoSearchResults | Out-Null
+    $search.SetValue('LAKE')
+    Wait-DesktopControl $Window GameTitle '^Silver Lake$' | Out-Null
+    Invoke-DesktopButton $Window RemoveGame
+    Wait-DesktopControl $Window RemovePrompt 'Silver Lake' | Out-Null
+    Invoke-DesktopButton $Window ConfirmRemove
+    Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
+    Wait-DesktopControl $Window NoSearchResults | Out-Null
+    Invoke-DesktopButton $Window LibrarySearchClear
+    Wait-DesktopControl $Window GameTitle '^Orchid Valley II$' | Out-Null
+    if ($search.Current.Value -ne '' -or (Get-Content -LiteralPath $path) -ne 'second fixture') {
+        throw 'Search was not cleared or the second fixture changed'
+    }
+}
+
 function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError,
     [ValidateSet('Navigate','Locked','Reset','Reopen','Removed')][string]$Scenario = 'Reopen') {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
@@ -97,6 +129,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                         Wait-DesktopControl $window EmptyLibrary | Out-Null
                         Wait-DesktopControl $window LibraryCount '^0 game$' | Out-Null
                         Test-ManualGame $window $Directory
+                        Test-LibrarySearch $window $Directory
                     } else {
                         Wait-DesktopControl $window SectionDescription | Out-Null
                     }

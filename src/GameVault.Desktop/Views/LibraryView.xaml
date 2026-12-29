@@ -50,6 +50,28 @@
    <TextBlock AutomationProperties.AutomationId="LibraryCount" VerticalAlignment="Center"
               Text="{Binding Games.Count, StringFormat={}{0} game}" Foreground="{DynamicResource Subtle}"/>
   </DockPanel>
+  <StackPanel Margin="0,0,0,16">
+   <StackPanel.Style>
+    <Style TargetType="StackPanel">
+     <Style.Triggers>
+      <DataTrigger Binding="{Binding HasGames}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      <DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      <DataTrigger Binding="{Binding ConfirmingRemoval}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     </Style.Triggers>
+    </Style>
+   </StackPanel.Style>
+   <Label Target="{Binding ElementName=LibrarySearch}" Content="_Tìm game theo tên" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Content="Xóa tìm kiếm" Margin="8,0,0,0" TabIndex="1"
+            Visibility="{Binding HasSearch, Converter={StaticResource VisibleWhen}}"
+            AutomationProperties.AutomationId="LibrarySearchClear" Command="{Binding ClearSearchCommand}"/>
+    <TextBox x:Name="LibrarySearch" AutomationProperties.AutomationId="LibrarySearch"
+             TabIndex="0" AutomationProperties.Name="Tìm game theo tên" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+   </DockPanel>
+   <TextBlock AutomationProperties.AutomationId="SearchResultCount" Foreground="{DynamicResource Subtle}"
+              Margin="0,8,0,0" Visibility="{Binding HasSearch, Converter={StaticResource VisibleWhen}}"
+              AutomationProperties.LiveSetting="Polite" Text="{Binding FilteredGames.Count, StringFormat={}{0} kết quả}"/>
+  </StackPanel>
   <Border Visibility="{Binding Editing, Converter={StaticResource VisibleWhen}}" Padding="22" Margin="0,0,0,16"
           Background="{DynamicResource Surface}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Line}">
    <StackPanel>
@@ -139,7 +161,26 @@
       <Button Content="Xóa khỏi thư viện" Foreground="{DynamicResource Error}" Command="{Binding RemoveCommand}" AutomationProperties.AutomationId="ConfirmRemove"/>
      </StackPanel>
     </StackPanel>
-    <ItemsControl ItemsSource="{Binding Games}">
+    <TextBlock Text="Không tìm thấy game. Thử tên khác hoặc xóa tìm kiếm."
+               AutomationProperties.AutomationId="NoSearchResults" TextWrapping="Wrap"
+               HorizontalAlignment="Center" Margin="0,46" Foreground="{DynamicResource Subtle}">
+     <TextBlock.Style>
+      <Style TargetType="TextBlock">
+       <Setter Property="Visibility" Value="Collapsed"/>
+       <Style.Triggers>
+        <MultiDataTrigger>
+         <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding HasNoResults}" Value="True"/>
+          <Condition Binding="{Binding Editing}" Value="False"/>
+          <Condition Binding="{Binding ConfirmingRemoval}" Value="False"/>
+         </MultiDataTrigger.Conditions>
+         <Setter Property="Visibility" Value="Visible"/>
+        </MultiDataTrigger>
+       </Style.Triggers>
+      </Style>
+     </TextBlock.Style>
+    </TextBlock>
+    <ItemsControl ItemsSource="{Binding FilteredGames}">
      <ItemsControl.Style>
       <Style TargetType="ItemsControl">
        <Style.Triggers>
