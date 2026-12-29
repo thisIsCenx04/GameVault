@@ -5,8 +5,27 @@ using GameVault.Infrastructure.Logging;
 
 namespace GameVault.Desktop.ViewModels;
 
+public sealed record Section(string Id, string Icon, string Title, string Description);
+
 public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : ObservableObject
 {
+    public IReadOnlyList<Section> Sections { get; } =
+    [
+        new("Home", "\uE80F", "Trang chủ", "Game, bản lưu và hồ sơ mod trên máy này."),
+        new("Library", "\uE8F1", "Thư viện", "Chưa có game. Tính năng thêm game và quét Steam sẽ có ở P2."),
+        new("Mods", "\uE74C", "Quản lý mod", "Chưa có mod. Tính năng nhập và sắp xếp mod sẽ có ở P4."),
+        new("Profiles", "\uE77B", "Hồ sơ", "Chưa có hồ sơ. Tính năng tạo và chuyển hồ sơ sẽ có ở P4."),
+        new("Saves", "\uE74E", "Kho bản lưu", "Chưa có bản sao. Tính năng sao lưu và khôi phục sẽ có ở P5."),
+        new("Builds", "\uE90F", "Build nhân vật", "Chưa có build. Tính năng lưu trang bị và relic sẽ có ở P9."),
+        new("Stats", "\uE9D2", "Thống kê", "Chưa có phiên chơi. Thống kê thời gian chơi sẽ có ở P10."),
+        new("Downloads", "\uE896", "Tải xuống", "Chưa có lượt tải. Phiên bản này chưa hỗ trợ tải mod."),
+        new("Activity", "\uE81C", "Hoạt động", "Chưa có hoạt động. Lịch sử khởi chạy sẽ có ở P6."),
+        new("Settings", "\uE713", "Cài đặt", "Giao diện được lưu trên máy này.")
+    ];
+
+    [ObservableProperty]
+    private Section? current;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThemeAction))]
     private bool isLight;
@@ -16,7 +35,11 @@ public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : 
 
     public string ThemeAction => IsLight ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng";
 
-    public async Task LoadAsync(CancellationToken token) => IsLight = await store.IsLightAsync(token);
+    public async Task LoadAsync(CancellationToken token)
+    {
+        Current = Sections[0];
+        IsLight = await store.IsLightAsync(token);
+    }
 
     [RelayCommand]
     private async Task ToggleThemeAsync(CancellationToken token)
