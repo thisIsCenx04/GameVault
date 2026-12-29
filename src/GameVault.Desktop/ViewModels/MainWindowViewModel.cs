@@ -23,8 +23,13 @@ public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : 
         new("Settings", "\uE713", "Cài đặt", "Giao diện được lưu trên máy này.")
     ];
 
+    public IEnumerable<Section> Shortcuts => Sections.Where(s => s.Id is "Library" or "Saves" or "Settings");
+
     [ObservableProperty]
     private Section? current;
+
+    [RelayCommand]
+    private void Navigate(string id) => Current = Sections.Single(section => section.Id == id);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThemeAction))]
@@ -37,7 +42,7 @@ public partial class MainWindowViewModel(IThemeStore store, OperationLog log) : 
 
     public async Task LoadAsync(CancellationToken token)
     {
-        Current = Sections[0];
+        Navigate("Home");
         IsLight = await store.IsLightAsync(token);
     }
 

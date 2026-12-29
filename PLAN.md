@@ -8,7 +8,8 @@
 - P1.3 đã thêm Serilog, giữ tối đa 14 file trong Logs, chỉ ghi UTC, mức độ, thao tác và tên loại lỗi. Kiểm tra lỗi cấu hình, DB và dữ liệu nhạy cảm. Build Release và test theo AGENTS.md đạt 40/40, script Desktop đạt 4/4. Chưa gây lỗi Dispatcher trực tiếp.
 - P1.4 dùng CommunityToolkit.Mvvm, MainWindowViewModel và IThemeStore. Lưu giao diện qua SQLite trước khi đổi trạng thái hiển thị. Build Release và test theo AGENTS.md đạt 41/41. `./scripts/test-desktop.ps1` đạt 4/4, gồm kích hoạt nút đổi giao diện và đọc lại nhãn sau khi mở lại.
 - P1.5 đã dựng khung WPF với 10 mục, hai bảng màu và minh họa vector. Đã xem ảnh cửa sổ thử ở hai chế độ trên Windows. Build Release và test theo AGENTS.md đạt 41/41, script Desktop đạt 4/4. Các chức năng từ P2 trở đi mới hiển thị nội dung giới thiệu.
-- Tiếp theo P1.6 hoàn thiện điều hướng và kiểm tra bàn phím.
+- P1.6 đã kết nối điều hướng 10 mục và 3 lối tắt, Esc về trang chủ, Ctrl+L tới thư viện. Build Release và test theo AGENTS.md đạt 41/41. Script Desktop đạt 4/4, đã kiểm tra từng mục, 3 lối tắt, Esc và Alt+F4 bằng UI Automation và thông điệp bàn phím. Chưa thử riêng Ctrl+L.
+- Tiếp theo P1.7 kiểm thử tích hợp lưu dữ liệu qua nhiều phiên và xử lý lỗi ghi.
 
 ### Kết quả P0 đã chốt ngày 2026-12-29
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
