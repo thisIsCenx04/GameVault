@@ -30,6 +30,12 @@ public partial class MainWindowViewModel(IThemeStore store, OperationLog log, Li
     [ObservableProperty]
     private Section? current;
 
+    partial void OnCurrentChanging(Section? value)
+    {
+        if (value?.Id != "Library" && Library.ConfirmingRemoval && !Library.RemoveCommand.IsRunning)
+            Library.CancelRemoveCommand.Execute(null);
+    }
+
     [RelayCommand]
     private void Navigate(string id) => Current = Sections.Single(section => section.Id == id);
 

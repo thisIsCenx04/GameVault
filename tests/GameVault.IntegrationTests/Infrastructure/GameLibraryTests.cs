@@ -93,6 +93,47 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task RemoveOnlyDeletesSelectedMetadataAndAllowsAddingAgain()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        var other = Path.Combine(root.FullName, "other.exe");
+        await File.WriteAllTextAsync(Executable, "untouched");
+        await File.WriteAllTextAsync(other, "other");
+        var first = (await library.AddAsync("Demo", Executable, default))!;
+        var second = await library.AddAsync("Demo", other, default);
+        await library.RemoveAsync(first, default);
+        await using var reopened = Services();
+        Assert.Equal(second, Assert.Single(await reopened.GetRequiredService<IGameLibrary>().ListAsync(default)));
+        Assert.Equal("untouched", await File.ReadAllTextAsync(Executable));
+        Assert.Equal("other", await File.ReadAllTextAsync(other));
+        await using var db = await services.GetRequiredService<IDbContextFactory<GameVaultDbContext>>().CreateDbContextAsync();
+        Assert.Equal(1L, Assert.Single(await db.Database.SqlQueryRaw<long>("SELECT count(*) FROM games").ToListAsync()));
+        Assert.Equal(1L, Assert.Single(await db.Database.SqlQueryRaw<long>("SELECT count(*) FROM game_installations").ToListAsync()));
+        Assert.NotNull(await library.AddAsync("Demo", Executable, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.RemoveAsync(first, default));
+        Assert.Equal(2, (await library.ListAsync(default)).Count);
+    }
+
+    [Fact]
+    public async Task RemovedFileCanBeUnlinkedButCancelledOrStaleRequestsDoNothing()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var first = (await library.AddAsync("Original", Executable, default))!;
+        File.Delete(Executable);
+        var renamed = (await library.UpdateAsync(first, "Renamed", Executable, default))!;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.RemoveAsync(first, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => library.RemoveAsync(renamed, new(true)));
+        Assert.Equal(renamed, Assert.Single(await library.ListAsync(default)));
+        await library.RemoveAsync(renamed, default);
+        Assert.Empty(await library.ListAsync(default));
+    }
+
+    [Fact]
     public async Task InvalidAndCancelledAddsLeaveLibraryEmpty()
     {
         await using var services = Services();

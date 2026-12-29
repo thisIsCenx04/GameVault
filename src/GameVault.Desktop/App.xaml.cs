@@ -66,6 +66,8 @@ public partial class App : System.Windows.Application
                 await saving;
             if (model.Library.SaveCommand.ExecutionTask is { } savingGame)
                 await savingGame;
+            if (model.Library.RemoveCommand.ExecutionTask is { } removingGame)
+                await removingGame;
             log.Write(operation);
         }
         catch (Exception error)

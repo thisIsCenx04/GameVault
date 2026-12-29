@@ -20,6 +20,41 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     [ObservableProperty] private string title = "";
     [ObservableProperty] private string executablePath = "";
     [ObservableProperty] private string? error;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConfirmingRemoval))]
+    private GameEntry? pendingRemoval;
+    public bool ConfirmingRemoval => PendingRemoval is not null;
+
+    [RelayCommand]
+    private void BeginRemove(GameEntry game) => PendingRemoval = game;
+
+    [RelayCommand]
+    private void CancelRemove()
+    {
+        PendingRemoval = null;
+        Error = null;
+    }
+
+    [RelayCommand]
+    private async Task RemoveAsync(CancellationToken token)
+    {
+        if (PendingRemoval is not { } game) return;
+        Error = null;
+        try
+        {
+            await library.RemoveAsync(game, token);
+            Games = Games.Where(g => g != game).ToArray();
+            CancelRemove();
+            log.Write(Operation.RemoveGame);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            log.Write(Operation.RemoveGame, error);
+            Error = error is InvalidOperationException
+                ? "Dữ liệu đã thay đổi. Mở lại GameVault để lấy thông tin mới nhất."
+                : "Không xóa được liên kết. Kiểm tra quyền ghi rồi thử lại.";
+        }
+    }
 
     public async Task LoadAsync(CancellationToken token) => Games = await library.ListAsync(token);
 

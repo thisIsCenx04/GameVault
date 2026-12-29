@@ -89,6 +89,25 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
                 e.Path == original.ExecutablePath && e.Installation.Game.Title == original.Title, token)
         ?? throw new InvalidOperationException("Library entry has changed.");
 
+    public Task RemoveAsync(GameEntry original, CancellationToken token) =>
+        Task.Run(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(token);
+            await using var transaction = await db.Database.BeginTransactionAsync(token);
+            var row = await FindCurrentAsync(db, original, token);
+            var installation = row.Installation;
+            var game = installation.Game;
+            db.Remove(row);
+            if (!await db.Set<ExecutableRow>().AnyAsync(e => e.Installation.Id == installation.Id && e.Id != row.Id, token))
+            {
+                db.Remove(installation);
+                if (!await db.Set<InstallationRow>().AnyAsync(i => i.Game.Id == game.Id && i.Id != installation.Id, token))
+                    db.Remove(game);
+            }
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }, token);
+
     public Task<IReadOnlyList<GameEntry>> ListAsync(CancellationToken token) =>
         Task.Run<IReadOnlyList<GameEntry>>(async () =>
         {
