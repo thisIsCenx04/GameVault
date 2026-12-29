@@ -48,6 +48,9 @@ function Test-ManualGame($Window, [string]$Directory) {
         }
         Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
     }
+    Wait-DesktopControl $Window ToggleFavorite '^Th.m Orchid Valley ' | Out-Null
+    Invoke-DesktopButton $Window ToggleFavorite
+    Wait-DesktopControl $Window ToggleFavorite '^B. Orchid Valley ' | Out-Null
     foreach ($action in 'CancelEdit','SaveGame') {
         Invoke-DesktopButton $Window EditGame
         $nameField = (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
@@ -103,6 +106,11 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     Invoke-DesktopButton $Window SaveGame
     Wait-DesktopControl $Window LibraryCount '^2 game$' | Out-Null
     Wait-DesktopControl $Window SearchResultCount '^1 k.t qu.$' | Out-Null
+    Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
+    $favorites = (Wait-DesktopControl $Window FavoritesOnly).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+    $favorites.Toggle()
+    Wait-DesktopControl $Window NoSearchResults | Out-Null
+    $favorites.Toggle()
     Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
     Select-DesktopOption $Window FilterPlatform '^Steam$'
     Select-DesktopOption $Window FilterGenre '^RPG$'
@@ -194,6 +202,11 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                         $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
                         Wait-DesktopControl $window SettingsError 'th.*l.i' | Out-Null
                         Wait-DesktopControl $window ThemeToggle 't.i$' | Out-Null
+                        $library = Wait-DesktopControl $window Library
+                        $library.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                        Invoke-DesktopButton $window ToggleFavorite
+                        Wait-DesktopControl $window FavoriteError 'th.*l.i' | Out-Null
+                        Wait-DesktopControl $window ToggleFavorite '^B. Orchid Valley II ' | Out-Null
                     } finally {
                         $lock.Dispose()
                     }
@@ -207,6 +220,13 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                 if ($Scenario -eq 'Reopen') {
                     Wait-DesktopControl $window GameTitle '^Orchid Valley II$' | Out-Null
                     Wait-DesktopControl $window LibraryCount '^1 game$' | Out-Null
+                    Wait-DesktopControl $window ToggleFavorite '^B. Orchid Valley II ' | Out-Null
+                    (Wait-DesktopControl $window FavoritesOnly).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+                    Wait-DesktopControl $window SearchResultCount '^1 k.t qu.$' | Out-Null
+                    Invoke-DesktopButton $window ToggleFavorite
+                    Wait-DesktopControl $window NoSearchResults | Out-Null
+                    Invoke-DesktopButton $window ClearFilters
+                    Wait-DesktopControl $window ToggleFavorite '^Th.m Orchid Valley II ' | Out-Null
                     Invoke-DesktopButton $window RemoveGame
                     Wait-DesktopControl $window RemovePrompt 'Orchid Valley II' | Out-Null
                     Invoke-DesktopButton $window ConfirmRemove
@@ -262,7 +282,7 @@ try {
     Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8
     Test-DesktopStartup $copy 1 'InvalidDataException'
     $log = (Get-Content -Path "$copy/test data/Logs/*.log") -join "`n"
-    foreach ($entry in 'Ready','Shutdown','Settings SqliteException','Database SqliteException','Startup InvalidDataException') {
+    foreach ($entry in 'Ready','Shutdown','Settings SqliteException','SetFavorite SqliteException','Database SqliteException','Startup InvalidDataException') {
         if (!$log.Contains($entry)) { throw "Missing log entry: $entry" }
     }
     if ($log.Contains($copy) -or $log.Contains('invalid database') -or $log.Contains('Orchid Valley')) {

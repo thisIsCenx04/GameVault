@@ -114,11 +114,25 @@ public sealed class GameSearchTests
         Assert.Equal(new[] { exact }, GameSearch.Filter(new[] { exact, partial }, null, genre: "action rpg"));
     }
 
+    [Fact]
+    public void FavoritesOnlyCombinesWithOtherFiltersAndKeepsDuplicateTitles()
+    {
+        var favorite = Entry("Nightreign", platform: "Steam", genres: "Action, RPG", status: "Installed", isFavorite: true);
+        var notFavorite = Entry("Nightreign", platform: "Steam", genres: "Action, RPG", status: "Installed");
+        var otherPlatform = Entry("Nightreign", platform: "GOG", genres: "Action, RPG", status: "Installed", isFavorite: true);
+
+        Assert.Equal(new[] { favorite }, GameSearch.Filter(
+            new[] { favorite, notFavorite, otherPlatform }, "night", "steam", "rpg", "installed", favoritesOnly: true));
+        Assert.Equal(new[] { favorite, notFavorite }, GameSearch.Filter(
+            new[] { favorite, notFavorite, otherPlatform }, "night", "steam", "rpg", "installed"));
+    }
+
     private static GameEntry Entry(
         string title,
         string path = @"C:\Games\game.exe",
         string platform = "",
         string genres = "",
-        string status = "") =>
-        new(Guid.NewGuid(), title, path, platform, genres, status);
+        string status = "",
+        bool isFavorite = false) =>
+        new(Guid.NewGuid(), title, path, platform, genres, status, isFavorite);
 }

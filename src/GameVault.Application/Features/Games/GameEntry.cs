@@ -6,7 +6,8 @@ public sealed record GameEntry(
     string ExecutablePath,
     string Platform = "",
     string Genres = "",
-    string Status = "")
+    string Status = "",
+    bool IsFavorite = false)
 {
     public string FileName => Path.GetFileName(ExecutablePath);
 }
@@ -21,5 +22,6 @@ public interface IGameLibrary
     // Null metadata arguments preserve the current values.
     Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token,
         string? platform = null, string? genres = null, string? status = null);
+    Task SetFavoriteAsync(GameEntry original, bool isFavorite, CancellationToken token);
     Task RemoveAsync(GameEntry original, CancellationToken token);
 }

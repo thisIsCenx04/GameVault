@@ -46,8 +46,10 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(new GameEntry(game, "Game mẫu", file), Assert.Single(await library.ListAsync(default)));
     }
 
-    [Fact]
-    public async Task FiltersMigrationKeepsExistingInstallationAndBacksUpOldDatabase()
+    [Theory]
+    [InlineData("20261229013751_GameLibrary")]
+    [InlineData("20261229022508_LibraryFilters")]
+    public async Task LibraryUpgradeKeepsExistingInstallationAndBacksUpOldDatabase(string migration)
     {
         root.CreateSubdirectory("Database");
         await using var services = BuildServices();
@@ -57,7 +59,7 @@ public sealed class DatabaseTests : IDisposable
         var file = Path.Combine(root.FullName, "Game cũ.exe");
         await using (var old = await factory.CreateDbContextAsync())
         {
-            await old.GetService<IMigrator>().MigrateAsync("20261229013751_GameLibrary");
+            await old.GetService<IMigrator>().MigrateAsync(migration);
             await old.Database.ExecuteSqlAsync($"INSERT INTO games (id,title) VALUES ({game},'Demo')");
             await old.Database.ExecuteSqlAsync($"INSERT INTO game_installations (id,game_id,directory) VALUES ({installation},{game},{root.FullName})");
             await old.Database.ExecuteSqlAsync($"INSERT INTO game_executables (id,installation_id,path,path_key) VALUES ({Guid.NewGuid()},{installation},{file},{file.ToUpperInvariant()})");

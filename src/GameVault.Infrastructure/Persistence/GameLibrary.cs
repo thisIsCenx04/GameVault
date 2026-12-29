@@ -9,6 +9,7 @@ internal sealed class GameRow
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Title { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool IsFavorite { get; set; }
     public List<GenreRow> Genres { get; set; } = [];
 }
 
@@ -169,8 +170,20 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
     {
         var game = row.Installation.Game;
         var genres = string.Join(", ", game.Genres.Select(genre => genre.Name).Order(StringComparer.OrdinalIgnoreCase));
-        return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty, genres, game.Status);
+        return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty,
+            genres, game.Status, game.IsFavorite);
     }
+
+    public Task SetFavoriteAsync(GameEntry original, bool isFavorite, CancellationToken token) =>
+        Task.Run(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(token);
+            await using var transaction = await db.Database.BeginTransactionAsync(token);
+            var row = await FindCurrentAsync(db, original, token);
+            row.Installation.Game.IsFavorite = isFavorite;
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }, token);
 
     public Task RemoveAsync(GameEntry original, CancellationToken token) =>
         Task.Run(async () =>
