@@ -61,6 +61,10 @@
    </Style>
   </ResourceDictionary>
  </Window.Resources>
+ <Window.InputBindings>
+  <KeyBinding Key="Escape" Command="{Binding NavigateCommand}" CommandParameter="Home"/>
+  <KeyBinding Gesture="Ctrl+L" Command="{Binding NavigateCommand}" CommandParameter="Library"/>
+ </Window.InputBindings>
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition/></Grid.ColumnDefinitions>
   <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
@@ -70,7 +74,7 @@
      <TextBlock Text="GameVault" Margin="10,0,0,0" FontSize="23" FontWeight="Bold"/>
     </StackPanel>
     <ListBox x:Name="Navigation" AutomationProperties.Name="Điều hướng" ItemsSource="{Binding Sections}"
-     SelectedItem="{Binding Current}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+     SelectedItem="{Binding Current, Mode=TwoWay}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
      ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="False"/>
    </DockPanel>
   </Border>
@@ -96,9 +100,16 @@
       </Style>
      </TextBlock.Style>
     </TextBlock>
-   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-    <StackPanel Margin="0,0,0,24">
-     <Border Height="246" CornerRadius="14" Background="#201C51">
+   <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid Margin="0,0,0,24">
+     <StackPanel>
+      <StackPanel.Style>
+       <Style TargetType="StackPanel">
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers><DataTrigger Binding="{Binding Current.Id}" Value="Home"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+       </Style>
+      </StackPanel.Style>
+     <Border x:Name="Hero" Height="246" CornerRadius="14" Background="#201C51">
       <Border.OpacityMask><VisualBrush><VisualBrush.Visual><Border Background="White" Width="800" Height="246" CornerRadius="14"/></VisualBrush.Visual></VisualBrush></Border.OpacityMask>
       <Grid ClipToBounds="True">
        <ContentControl Content="{StaticResource Valley}" HorizontalContentAlignment="Right" VerticalContentAlignment="Stretch" IsTabStop="False"/>
@@ -106,26 +117,59 @@
         <Border.Background>
          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
           <GradientStop Color="#15132F" Offset="0"/>
-          <GradientStop Color="#D915132F" Offset=".34"/>
+          <GradientStop Color="#DB15132F" Offset=".42"/>
           <GradientStop Color="#0015132F" Offset=".78"/>
          </LinearGradientBrush>
         </Border.Background>
        </Border>
        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="294" Margin="28,0">
         <TextBlock Text="GAMEVAULT" FontFamily="Consolas" Foreground="#D5BEFF" FontSize="14"/>
-        <TextBlock Foreground="White" FontSize="30" FontWeight="Bold" Margin="0,6,0,10">
-         <TextBlock.Style>
-          <Style TargetType="TextBlock">
-           <Setter Property="Text" Value="{Binding Current.Title}"/>
-           <Style.Triggers><DataTrigger Binding="{Binding Current.Id}" Value="Home"><Setter Property="Text" Value="Góc chơi game"/></DataTrigger></Style.Triggers>
-          </Style>
-         </TextBlock.Style>
-        </TextBlock>
+        <TextBlock Text="Góc chơi game" Foreground="White" FontSize="30" FontWeight="Bold" Margin="0,6,0,10"/>
         <TextBlock Text="{Binding Current.Description}" TextWrapping="Wrap" Foreground="#E4E1FA" FontSize="15" LineHeight="23"/>
        </StackPanel>
       </Grid>
      </Border>
-    </StackPanel>
+      <TextBlock Text="Truy cập nhanh" Margin="0,26,0,14" FontSize="18" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding Shortcuts}" Margin="-5,0">
+       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <Button Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                 CommandParameter="{Binding Id}" AutomationProperties.Name="{Binding Title}"
+                 AutomationProperties.AutomationId="{Binding Id, StringFormat=Open{0}}" Padding="14,17" Margin="5,0">
+          <StackPanel>
+           <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="23" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+          </StackPanel>
+         </Button>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </StackPanel>
+     <StackPanel>
+      <StackPanel.Style>
+       <Style TargetType="StackPanel">
+        <Style.Triggers><DataTrigger Binding="{Binding Current.Id}" Value="Home"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+       </Style>
+      </StackPanel.Style>
+      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="30" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+       <StackPanel>
+        <TextBlock Text="{Binding Current.Icon}" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" FontSize="36"/>
+        <TextBlock AutomationProperties.AutomationId="SectionDescription" Text="{Binding Current.Description}" TextWrapping="Wrap" FontSize="16" Margin="0,18,0,0"/>
+        <Button Content="{Binding ThemeAction}" Command="{Binding ToggleThemeCommand}" AutomationProperties.AutomationId="SettingsTheme" Margin="0,20,0,0" HorizontalAlignment="Left">
+         <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+           <Setter Property="Visibility" Value="Collapsed"/>
+           <Style.Triggers><DataTrigger Binding="{Binding Current.Id}" Value="Settings"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+          </Style>
+         </Button.Style>
+        </Button>
+       </StackPanel>
+      </Border>
+      <Button AutomationProperties.AutomationId="BackHome" Command="{Binding NavigateCommand}" CommandParameter="Home"
+              HorizontalAlignment="Left" Content="Về trang chủ   (Esc)" Margin="0,20,0,0"/>
+     </StackPanel>
+    </Grid>
    </ScrollViewer>
   </DockPanel>
  </Grid>

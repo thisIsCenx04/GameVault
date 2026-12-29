@@ -41,6 +41,25 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
         if ($ExpectedExitCode -eq 0) {
             if ($window.Current.ClassName -ne 'Window') { throw 'Expected the WPF main window' }
             if ($ChangeTheme) {
+                $homeTitle = (Wait-DesktopControl $window PageTitle).Current.Name
+                foreach ($id in 'Library','Mods','Profiles','Saves','Builds','Stats','Downloads','Activity','Settings') {
+                    $item = Wait-DesktopControl $window $id
+                    $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                    Wait-DesktopControl $window PageTitle ([regex]::Escape($item.Current.Name)) | Out-Null
+                    Wait-DesktopControl $window SectionDescription | Out-Null
+                }
+                if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x100, [IntPtr]0x1B, [IntPtr]1)) {
+                    throw 'Could not send Escape'
+                }
+                Wait-DesktopControl $window PageTitle ([regex]::Escape($homeTitle)) | Out-Null
+                foreach ($id in 'Library','Saves','Settings') {
+                    $shortcut = Wait-DesktopControl $window "Open$id"
+                    $shortcut.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    Wait-DesktopControl $window PageTitle ([regex]::Escape($shortcut.Current.Name)) | Out-Null
+                    $back = Wait-DesktopControl $window BackHome
+                    $back.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    Wait-DesktopControl $window PageTitle ([regex]::Escape($homeTitle)) | Out-Null
+                }
                 $toggle = Wait-DesktopControl $window ThemeToggle 's.ng$'
                 $toggle.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             }
