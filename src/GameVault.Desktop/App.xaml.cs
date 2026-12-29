@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using GameVault.Application.Features.Games;
+using GameVault.Infrastructure.Detection;
 using GameVault.Desktop.Views;
 using GameVault.Desktop.ViewModels;
 using GameVault.Infrastructure.Logging;
@@ -35,6 +37,8 @@ public partial class App : System.Windows.Application
             builder.Logging.ClearProviders();
             builder.Services.AddSingleton(log);
             builder.Services.AddGameVaultDatabase(Path.Combine(dataDirectory, "Database", "gamevault.db"));
+            builder.Services.AddSingleton<IDefinitionCatalog>(
+                new DefinitionCatalog(Path.Combine(AppContext.BaseDirectory, "definitions")));
             builder.Services.AddSingleton<MainWindow>();
             builder.Services.AddSingleton<MainWindowViewModel>();
             builder.Services.AddSingleton<LibraryViewModel>();

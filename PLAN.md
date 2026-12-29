@@ -2,7 +2,9 @@
 
 ## Bàn giao giữa các phiên
 
-- **P2.7 FE-09** liên kết PNG/JPEG làm ảnh bìa, banner và logo trong form. Migration GameArtwork. Build Release và test theo AGENTS.md đạt 73/73, scripts/test-desktop.ps1 đạt 7/7 với PNG giả và ảnh hỏng. Chưa thử riêng hộp thoại chọn ảnh. Tiếp theo FE-155 định nghĩa game để phục vụ phát hiện và chi tiết.
+- **P2.8 FE-155** definitions/nightreign.json được đóng gói, xác thực schema, trùng ID/tên tệp và phân biệt launcher. Build Release và test theo AGENTS.md đạt 83/83. Tiếp theo FE-13 quét Steam và quét lại.
+
+- **P2.7 FE-09** liên kết PNG/JPEG làm ảnh bìa, banner và logo trong form. Migration GameArtwork. Build Release và test theo AGENTS.md đạt 73/73, scripts/test-desktop.ps1 đạt 7/7 với PNG giả và ảnh hỏng. Chưa thử riêng hộp thoại chọn ảnh.
 
 - **P2.6 FE-08** thêm và rời nhiều bộ sưu tập bằng tên phân cách dấu phẩy khi sửa game, lọc kết hợp. Migration GameCollections, build Release và test theo AGENTS.md đạt 70/70, scripts/test-desktop.ps1 đạt 7/7.
 
@@ -296,7 +298,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 - [ ] FE-152 · Backup database
 - [ ] FE-153 · Restore database
 - [ ] FE-154 · Kiểm tra cập nhật
-- [ ] FE-155 · Game Definition
+- [x] FE-155 · Game Definition
 
 ### M14 và M15 · V3.0
 
