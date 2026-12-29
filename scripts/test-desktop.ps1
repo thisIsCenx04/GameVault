@@ -16,13 +16,14 @@ function Wait-DesktopControl($Window, [string]$Id, [string]$NamePattern = '.') {
         [Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
     for ($attempt = 0; $attempt -lt 50; $attempt++) {
         $control = $Window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
-        if ($control -and $control.Current.Name -match $NamePattern) { return $control }
+        if ($control -and $control.Current.IsEnabled -and $control.Current.Name -match $NamePattern) { return $control }
         Start-Sleep -Milliseconds 100
     }
     throw "Missing control or wrong label: $Id ($NamePattern)"
 }
 
-function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError, [switch]$ChangeTheme) {
+function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError,
+    [ValidateSet('Navigate','Locked','Reset','Reopen')][string]$Scenario = 'Reopen') {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
     $start.UseShellExecute = $false
     $start.EnvironmentVariables['GameVault__DataDirectory'] = Join-Path $Directory 'test data'
@@ -40,7 +41,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
         if ($window.Current.Name -ne 'GameVault') { throw 'Unexpected window title' }
         if ($ExpectedExitCode -eq 0) {
             if ($window.Current.ClassName -ne 'Window') { throw 'Expected the WPF main window' }
-            if ($ChangeTheme) {
+            if ($Scenario -eq 'Navigate') {
                 $homeTitle = (Wait-DesktopControl $window PageTitle).Current.Name
                 foreach ($id in 'Library','Mods','Profiles','Saves','Builds','Stats','Downloads','Activity','Settings') {
                     $item = Wait-DesktopControl $window $id
@@ -62,11 +63,35 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                 }
                 $toggle = Wait-DesktopControl $window ThemeToggle 's.ng$'
                 $toggle.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Wait-DesktopControl $window ThemeToggle 't.i$' | Out-Null
+            } elseif ($Scenario -in 'Locked','Reset') {
+                $settings = Wait-DesktopControl $window OpenSettings
+                $settings.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $button = Wait-DesktopControl $window SettingsTheme 't.i$'
+                if ($Scenario -eq 'Locked') {
+                    $path = Join-Path $Directory 'test data/Database/gamevault.db'
+                    $lock = [IO.File]::Open($path, 'Open', 'ReadWrite', 'None')
+                    try {
+                        $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                        Wait-DesktopControl $window SettingsError 'th.*l.i' | Out-Null
+                        Wait-DesktopControl $window ThemeToggle 't.i$' | Out-Null
+                    } finally {
+                        $lock.Dispose()
+                    }
+                } else {
+                    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    Wait-DesktopControl $window ThemeToggle 's.ng$' | Out-Null
+                }
+            } else {
+                Wait-DesktopControl $window ThemeToggle 's.ng$' | Out-Null
             }
-            Wait-DesktopControl $window ThemeToggle 't.i$' | Out-Null
-            # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
-            if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x104, [IntPtr]0x73, [IntPtr]0x20000001)) {
-                throw 'Could not send Alt+F4'
+            if ($Scenario -eq 'Navigate') {
+                # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
+                if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x104, [IntPtr]0x73, [IntPtr]0x20000001)) {
+                    throw 'Could not send Alt+F4'
+                }
+            } elseif (!$process.CloseMainWindow()) {
+                throw "Window refused close in $Scenario"
             }
         } else {
             $labels = $window.FindAll([Windows.Automation.TreeScope]::Descendants,
@@ -76,9 +101,9 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
             }
             if (!$process.CloseMainWindow()) { throw 'Dialog refused close' }
         }
-        if (!$process.WaitForExit(10000)) { throw 'Desktop did not stop' }
+        if (!$process.WaitForExit(10000)) { throw "Desktop did not stop in $Scenario $ExpectedError" }
         if ($process.ExitCode -ne $ExpectedExitCode) { throw "Unexpected exit: $($process.ExitCode)" }
-        Write-Output "Desktop startup check passed (exit $ExpectedExitCode)"
+        Write-Output "Desktop check passed: $Scenario $ExpectedError (exit $ExpectedExitCode)"
     } finally {
         if (!$process.HasExited) {
             $process.Kill()
@@ -93,16 +118,18 @@ $copy = Join-Path ([IO.Path]::GetTempPath()) ("GameVault-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $copy | Out-Null
 try {
     Copy-Item -Path "$output/*" -Destination $copy -Recurse
-    Test-DesktopStartup $copy 0 -ChangeTheme
+    Test-DesktopStartup $copy 0 -Scenario Navigate
     $database = Join-Path $copy 'test data/Database/gamevault.db'
     if ((Get-Item -LiteralPath $database).Length -eq 0) { throw 'Empty database' }
-    Test-DesktopStartup $copy 0
+    Test-DesktopStartup $copy 0 -Scenario Locked
+    Test-DesktopStartup $copy 0 -Scenario Reset
+    Test-DesktopStartup $copy 0 -Scenario Reopen
     Set-Content -LiteralPath $database -Value 'invalid database' -Encoding UTF8
     Test-DesktopStartup $copy 1 'SqliteException'
     Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8
     Test-DesktopStartup $copy 1 'InvalidDataException'
     $log = (Get-Content -Path "$copy/test data/Logs/*.log") -join "`n"
-    foreach ($entry in 'Ready','Shutdown','Database SqliteException','Startup InvalidDataException') {
+    foreach ($entry in 'Ready','Shutdown','Settings SqliteException','Database SqliteException','Startup InvalidDataException') {
         if (!$log.Contains($entry)) { throw "Missing log entry: $entry" }
     }
     if ($log.Contains($copy) -or $log.Contains('invalid database')) { throw 'Private diagnostic data' }

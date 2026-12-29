@@ -93,7 +93,8 @@
      </TextBlock>
     </Button>
    </Grid>
-    <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource Error}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive">
+    <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource Error}" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+               AutomationProperties.AutomationId="SettingsError" AutomationProperties.LiveSetting="Assertive">
      <TextBlock.Style>
       <Style TargetType="TextBlock">
        <Style.Triggers><DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
