@@ -6,6 +6,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../definitions/*.json" Link="definitions/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/GameVault.Application/GameVault.Application.csproj" />
     <ProjectReference Include="../../src/GameVault.Infrastructure/GameVault.Infrastructure.csproj" />
     <ProjectReference Include="../../src/GameVault.Integrations.ME3/GameVault.Integrations.ME3.csproj" />

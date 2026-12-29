@@ -5,6 +5,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../definitions/*.json" Link="definitions/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../GameVault.FakeLauncher/GameVault.FakeLauncher.csproj" />
     <None Include="../Fixtures/Me3Profiles/nightreign*.me3" Link="Me3Profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/GameVault.Desktop/Resources/Dark.xaml;../../src/GameVault.Desktop/Resources/Light.xaml"

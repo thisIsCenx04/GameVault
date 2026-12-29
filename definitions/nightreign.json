@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "elden-ring-nightreign",
+  "displayName": "ELDEN RING NIGHTREIGN",
+  "steamAppId": 2622380,
+  "executables": [ "nightreign.exe" ],
+  "loader": "ME3",
+  "gameId": "nightreign",
+  "saveIsolation": false
+}
