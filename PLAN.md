@@ -2,6 +2,9 @@
 
 ## Bàn giao giữa các phiên
 
+- Điều phối dự án theo AGENTS.md. Codex CLI 0.145.0 đọc cấu hình Astra 6.3 medium, 4 luồng và độ sâu 1 qua `config/read`. Đã kiểm tra 3 file vai trò bằng tomllib và chạy thử 3 nhóm chỉ đọc với model chỉ định trực tiếp. Chưa kiểm chứng tự chọn vai trò trong phiên mới.
+- Đề xuất cho FE-05 sau khi đối chiếu ba nhóm, chưa triển khai. Kỹ thuật lọc theo tên, bỏ khoảng trắng đầu cuối và bỏ qua hoa thường, giữ thứ tự. Giao diện phân biệt thư viện trống với không có kết quả. QA kiểm tra Unicode, xóa truy vấn và thao tác thêm, sửa, xóa khi đang lọc.
+
 - **P2.1 đã đạt trên Windows x64, P2 chưa hoàn thành.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp.
 - FE-02 thêm game thủ công từ đường dẫn tuyệt đối tới file .exe có sẵn. Chỉ lưu tham chiếu, kiểm tra trùng theo đường dẫn chuẩn hóa không phân biệt hoa thường. Chưa nhận diện các liên kết khác đường dẫn tới cùng một file. Thư viện dùng giao diện sáng/tối theo hướng dẫn Impeccable.
 - `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~GameLibraryTests` đạt 3/3. Restore, build Release, test theo AGENTS.md đạt 45/45, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 6/6 với fixture giả, gồm nhập đường dẫn, thiếu tên, trùng, hủy và mở lại. Đã xem ảnh cửa sổ ở cả hai giao diện. Chưa thử riêng hộp thoại chọn file Windows.

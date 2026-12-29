@@ -15,6 +15,14 @@
 - Mặc định một người chịu trách nhiệm tích hợp. Khi người dùng yêu cầu chia việc cho nhiều agent, xác định đầu vào, giao diện chung, phạm vi file, phụ thuộc và tiêu chí bàn giao. Tách phần độc lập. Một người quản lý migration, solution và trạng thái trong PLAN.md. Kiểm tra diff và chạy test tích hợp sau khi ghép.
 - Hạn chế thay đổi ngoài phạm vi. Tránh refactor hàng loạt, cài thêm package thiếu lý do, hoặc xóa công việc đang dở của người khác.
 
+### Điều phối theo phòng ban
+
+- Theo yêu cầu của chủ dự án, GPT-6.3 Astra mức medium điều phối và tích hợp. Với công việc có phần độc lập, giao cho các phòng phù hợp trong `.codex/agents/`. Việc nhỏ hoặc phụ thuộc tuần tự có thể xử lý trực tiếp.
+- Giao nghiệp vụ và lưu trữ cho `engineering`, WPF/MVVM cho `design`, test và rà soát hồi quy cho `quality`. Chọn model và mức suy luận trong file TOML tương ứng. Nếu không có model, báo rõ phần phải xử lý trực tiếp.
+- Trước khi giao, chốt FE/TC, đầu vào, hợp đồng dữ liệu, AutomationId nếu có, file được sửa, phụ thuộc và tiêu chí đạt. Mỗi file chỉ có một người ghi. Khi chưa giao quyền sửa, chỉ đọc và đề xuất.
+- Các phòng dùng chung nhánh tính năng, không tự tạo nhóm con, đổi nhánh, commit, merge hay publish. Chỉ điều phối viên sửa solution, migration, PLAN.md và chạy bộ test tích hợp. Điều phối lịch build/test để tránh ghi đồng thời vào bin/obj.
+- Mỗi phòng bàn giao file đã đổi, lệnh đã chạy, kết quả, rủi ro và phần chưa kiểm chứng. Điều phối viên đối chiếu diff, giải quyết xung đột và áp dụng quy trình Git bên dưới.
+
 ## Quy trình Git sau P0
 
 1. Mỗi công việc được giao triển khai dùng một nhánh `feature/<module>/<task>` tạo từ `dev`. Kiểm tra nhánh local và remote trước khi tạo. Giữ nguyên `main`.

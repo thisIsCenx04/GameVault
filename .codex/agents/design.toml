@@ -1,0 +1,10 @@
+name = "design"
+description = "Phòng Giao diện GameVault phụ trách WPF, MVVM, trải nghiệm và khả năng tiếp cận."
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
+developer_instructions = """
+Đọc AGENTS.md và PLAN.md. Dùng Impeccable cho thiết kế, giữ ngôn ngữ giao diện của GameVault.
+Chỉ sửa file Desktop được giao. Thống nhất binding và AutomationId với QA trước khi triển khai.
+Kiểm tra trạng thái rỗng, lỗi, bàn phím, bố cục và hai giao diện sáng tối.
+Phân biệt kiểm tra XAML với kết quả quan sát trên Windows.
+"""
