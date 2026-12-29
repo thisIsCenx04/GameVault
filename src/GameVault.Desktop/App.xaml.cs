@@ -39,6 +39,7 @@ public partial class App : System.Windows.Application
             builder.Services.AddGameVaultDatabase(Path.Combine(dataDirectory, "Database", "gamevault.db"));
             builder.Services.AddSingleton<IDefinitionCatalog>(
                 new DefinitionCatalog(Path.Combine(AppContext.BaseDirectory, "definitions")));
+            builder.Services.AddSingleton<ISteamScanner, SteamScanner>();
             builder.Services.AddSingleton<MainWindow>();
             builder.Services.AddSingleton<MainWindowViewModel>();
             builder.Services.AddSingleton<LibraryViewModel>();
@@ -66,6 +67,9 @@ public partial class App : System.Windows.Application
 
             operation = Operation.Shutdown;
             await host.WaitForShutdownAsync();
+            model.Library.ScanSteamCommand.Cancel();
+            if (model.Library.ScanSteamCommand.ExecutionTask is { } scanning)
+                await scanning;
             if (model.ToggleThemeCommand.ExecutionTask is { } saving)
                 await saving;
             if (model.Library.SaveCommand.ExecutionTask is { } savingGame)

@@ -11,13 +11,15 @@ public sealed record GameEntry(
     string Collections = "",
     string CoverPath = "",
     string BannerPath = "",
-    string LogoPath = "")
+    string LogoPath = "",
+    uint? SteamAppId = null)
 {
     public string FileName => Path.GetFileName(ExecutablePath);
 }
 
 public interface IGameLibrary
 {
+    Task<ImportResult> ImportAsync(IReadOnlyList<DetectedGame> games, CancellationToken token);
     Task<IReadOnlyList<GameEntry>> ListAsync(CancellationToken token);
     // A null result means the executable is already registered.
     Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token,

@@ -119,6 +119,30 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task RepeatedImportLinksManualGameAndRelocatesMissingSteamExecutableWithoutLosingEdits()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var manual = (await library.AddAsync("Custom", Executable, default, collections: "Weekend"))!;
+        await library.SetFavoriteAsync(manual, true, default);
+        var detected = new DetectedGame("Original", Executable, 123);
+        Assert.Equal(new ImportResult(0, 1, 0), await library.ImportAsync([detected, detected], default));
+        Assert.Equal(new ImportResult(0, 0, 0), await library.ImportAsync([detected], default));
+        var moved = Path.Combine(root.FullName, "Moved Game.exe");
+        await File.WriteAllTextAsync(moved, "fixture");
+        var next = detected with { ExecutablePath = moved };
+        Assert.Equal(1, (await library.ImportAsync([next], default)).Skipped);
+        File.Delete(Executable);
+        Assert.Equal(1, (await library.ImportAsync([next], default)).Updated);
+        Assert.Equal(manual with { IsFavorite = true, SteamAppId = 123, Platform = "Steam", ExecutablePath = moved },
+            Assert.Single(await library.ListAsync(default)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => library.ImportAsync([next], new(true)));
+        Assert.Equal(1, (await library.ImportAsync([detected], default)).Skipped);
+    }
+
+    [Fact]
     public async Task CollectionsRoundTripTrimDuplicatesAndRemainIndependentWhenEditedOrRemoved()
     {
         await using var services = Services();

@@ -2,7 +2,9 @@
 
 ## Bàn giao giữa các phiên
 
-- **P2.8 FE-155** definitions/nightreign.json được đóng gói, xác thực schema, trùng ID/tên tệp và phân biệt launcher. Build Release và test theo AGENTS.md đạt 83/83. Tiếp theo FE-13 quét Steam và quét lại.
+- **P2.9 FE-13/15/16/20** quét Steam từ Registry hoặc thư mục chỉ định, nhiều thư viện, nhận diện executable, quét lại theo đường dẫn và AppId. Migration SteamIdentity. Build Release và test theo AGENTS.md đạt 91/91, scripts/test-desktop.ps1 đạt 7/7 gồm quét hai lần không trùng. Thử với VDF và manifest giả, chưa quét Registry hay Steam thật. Game chưa có định nghĩa và có nhiều ứng viên sẽ được bỏ qua. Tiếp theo FE-14 quét thư mục tùy chọn.
+
+- **P2.8 FE-155** definitions/nightreign.json được đóng gói, xác thực schema, trùng ID/tên tệp và phân biệt launcher. Build Release và test theo AGENTS.md đạt 83/83.
 
 - **P2.7 FE-09** liên kết PNG/JPEG làm ảnh bìa, banner và logo trong form. Migration GameArtwork. Build Release và test theo AGENTS.md đạt 73/73, scripts/test-desktop.ps1 đạt 7/7 với PNG giả và ảnh hỏng. Chưa thử riêng hộp thoại chọn ảnh.
 
@@ -123,14 +125,14 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 
 ### M02 · Game Detection
 
-- [ ] FE-13 · Quét thư viện Steam
+- [x] FE-13 · Quét thư viện Steam
 - [ ] FE-14 · Quét thư mục tùy chọn
-- [ ] FE-15 · Nhận diện bản cài
-- [ ] FE-16 · Nhận diện executable
+- [x] FE-15 · Nhận diện bản cài
+- [x] FE-16 · Nhận diện executable
 - [ ] FE-17 · Phát hiện game đã gỡ
 - [ ] FE-18 · Đọc phiên bản nếu có
 - [ ] FE-19 · Kiểm tra adapter tương thích
-- [ ] FE-20 · Quét lại
+- [x] FE-20 · Quét lại
 
 ### M03 · ME3 Integration
 

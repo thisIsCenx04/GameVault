@@ -158,6 +158,31 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     }
 }
 
+function Test-SteamScan($Window, [string]$Directory) {
+    $steam = Join-Path $Directory 'Steam Fixture'
+    $apps = Join-Path $steam 'steamapps'
+    $folder = New-Item -ItemType Directory -Path (Join-Path $apps 'common/Meadow/Game') -Force
+    $exe = Join-Path $folder.FullName 'nightreign.exe'
+    Set-Content -LiteralPath $exe -Value 'fixture'
+    Set-Content -LiteralPath (Join-Path $folder.FullName 'launcher.exe') -Value 'launcher'
+    Set-Content -LiteralPath (Join-Path $apps 'appmanifest_2622380.acf') -Encoding UTF8 -Value '"AppState" { "appid" "2622380" "name" "Meadow" "installdir" "Meadow" }'
+    $panel = (Wait-DesktopControl $Window ScanPanel).GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $panel.Expand()
+    (Wait-DesktopControl $Window SteamRoot '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($steam)
+    foreach ($added in 1,0) {
+        Invoke-DesktopButton $Window ScanSteam
+        Wait-DesktopControl $Window ScanMessage "th.m $added," | Out-Null
+        Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
+        Wait-DesktopControl $Window GameTitle '^Meadow$' | Out-Null
+    }
+    $panel.Collapse()
+    Invoke-DesktopButton $Window RemoveGame
+    Wait-DesktopControl $Window RemovePrompt 'Meadow' | Out-Null
+    Invoke-DesktopButton $Window ConfirmRemove
+    Wait-DesktopControl $Window EmptyLibrary | Out-Null
+    if ((Get-Content -LiteralPath $exe) -ne 'fixture') { throw 'Scanned game was modified' }
+}
+
 function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError,
     [ValidateSet('Navigate','Locked','Reset','Reopen','Removed')][string]$Scenario = 'Reopen') {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
@@ -186,6 +211,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                     if ($id -eq 'Library') {
                         Wait-DesktopControl $window EmptyLibrary | Out-Null
                         Wait-DesktopControl $window LibraryCount '^0 game$' | Out-Null
+                        Test-SteamScan $window $Directory
                         Test-ManualGame $window $Directory
                         Test-LibrarySearch $window $Directory
                     } else {

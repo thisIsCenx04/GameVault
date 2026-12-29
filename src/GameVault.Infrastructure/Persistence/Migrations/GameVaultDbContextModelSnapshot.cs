@@ -158,6 +158,10 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("directory");
 
+                    b.Property<uint?>("SteamAppId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("steam_app_id");
+
                     b.Property<Guid>("game_id")
                         .HasColumnType("TEXT");
 
@@ -165,6 +169,9 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SteamAppId")
+                        .IsUnique();
 
                     b.HasIndex("game_id");
 

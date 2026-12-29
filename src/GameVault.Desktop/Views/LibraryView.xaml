@@ -94,6 +94,7 @@
    </Style>
   </StackPanel.Style>
   <DockPanel Margin="0,0,0,16">
+   <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding ScanSteamCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></DockPanel.Style>
    <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="BeginAdd" AutomationProperties.Name="Thêm game"
            Command="{Binding BeginAddCommand}">
     <Button.Style>
@@ -121,6 +122,30 @@
    <TextBlock AutomationProperties.AutomationId="LibraryCount" VerticalAlignment="Center"
               Text="{Binding Games.Count, StringFormat={}{0} game}" Foreground="{DynamicResource Subtle}"/>
   </DockPanel>
+  <Expander Header="Quét Steam" Foreground="{DynamicResource Ink}" AutomationProperties.AutomationId="ScanPanel" Margin="0,0,0,16">
+   <Expander.Style><Style TargetType="Expander"><Style.Triggers>
+    <DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+    <DataTrigger Binding="{Binding ConfirmingRemoval}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+   </Style.Triggers></Style></Expander.Style>
+   <StackPanel Margin="0,8,0,0">
+    <TextBlock Text="Quét để thêm liên kết vào thư viện. GameVault không chạy hay xóa game." Foreground="{DynamicResource Subtle}" TextWrapping="Wrap"/>
+    <Label Target="{Binding ElementName=SteamRoot}" Content="Thư mục Steam (để trống để tự dò)" Foreground="{DynamicResource Ink}" Padding="0,12,0,6"/>
+    <DockPanel>
+     <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding ScanSteamCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></DockPanel.Style>
+     <Button DockPanel.Dock="Right" Content="Chọn thư mục…" Click="BrowseSteamRoot" Margin="8,0,0,0"/>
+     <TextBox x:Name="SteamRoot" AutomationProperties.AutomationId="SteamRoot" Text="{Binding SteamRoot, UpdateSourceTrigger=PropertyChanged}"/>
+    </DockPanel>
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+     <Button Content="Quét Steam" AutomationProperties.AutomationId="ScanSteam" Command="{Binding ScanSteamCommand}"/>
+     <Button Content="Hủy quét" AutomationProperties.AutomationId="CancelScan" Command="{Binding ScanSteamCancelCommand}" Margin="8,0,0,0"
+             Visibility="{Binding ScanSteamCommand.IsRunning, Converter={StaticResource VisibleWhen}}"/>
+    </StackPanel>
+    <TextBlock AutomationProperties.AutomationId="ScanMessage" AutomationProperties.LiveSetting="Polite" Text="{Binding ScanMessage}"
+               Foreground="{DynamicResource Ink}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+   </StackPanel>
+  </Expander>
+  <StackPanel>
+   <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding ScanSteamCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
   <StackPanel Margin="0,0,0,16">
    <StackPanel.Style>
     <Style TargetType="StackPanel">
@@ -377,5 +402,6 @@
     </ItemsControl>
    </Grid>
   </Border>
+  </StackPanel>
  </StackPanel>
 </UserControl>
