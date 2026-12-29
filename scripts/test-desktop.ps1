@@ -11,7 +11,18 @@ public static class DesktopTestKeys {
 '@
 }
 
-function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError) {
+function Wait-DesktopControl($Window, [string]$Id, [string]$NamePattern = '.') {
+    $condition = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
+    for ($attempt = 0; $attempt -lt 50; $attempt++) {
+        $control = $Window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($control -and $control.Current.Name -match $NamePattern) { return $control }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "Missing control or wrong label: $Id ($NamePattern)"
+}
+
+function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError, [switch]$ChangeTheme) {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
     $start.UseShellExecute = $false
     $start.EnvironmentVariables['GameVault__DataDirectory'] = Join-Path $Directory 'test data'
@@ -29,6 +40,11 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
         if ($window.Current.Name -ne 'GameVault') { throw 'Unexpected window title' }
         if ($ExpectedExitCode -eq 0) {
             if ($window.Current.ClassName -ne 'Window') { throw 'Expected the WPF main window' }
+            if ($ChangeTheme) {
+                $toggle = Wait-DesktopControl $window ThemeToggle 's.ng$'
+                $toggle.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }
+            Wait-DesktopControl $window ThemeToggle 't.i$' | Out-Null
             # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
             if (![DesktopTestKeys]::PostMessage($process.MainWindowHandle, 0x104, [IntPtr]0x73, [IntPtr]0x20000001)) {
                 throw 'Could not send Alt+F4'
@@ -58,7 +74,7 @@ $copy = Join-Path ([IO.Path]::GetTempPath()) ("GameVault-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $copy | Out-Null
 try {
     Copy-Item -Path "$output/*" -Destination $copy -Recurse
-    Test-DesktopStartup $copy 0
+    Test-DesktopStartup $copy 0 -ChangeTheme
     $database = Join-Path $copy 'test data/Database/gamevault.db'
     if ((Get-Item -LiteralPath $database).Length -eq 0) { throw 'Empty database' }
     Test-DesktopStartup $copy 0

@@ -2,10 +2,23 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="GameVault" Width="820" Height="500" MinWidth="520" MinHeight="340"
- WindowStartupLocation="CenterScreen" Background="#0B0D12" Foreground="#F8FAFC">
+ WindowStartupLocation="CenterScreen">
+ <Window.Style>
+  <Style TargetType="Window">
+   <Setter Property="Background" Value="#0B0D12"/>
+   <Setter Property="Foreground" Value="#F8FAFC"/>
+   <Style.Triggers>
+    <DataTrigger Binding="{Binding IsLight}" Value="True">
+     <Setter Property="Background" Value="#F8FAFC"/>
+     <Setter Property="Foreground" Value="#171B24"/>
+    </DataTrigger>
+   </Style.Triggers>
+  </Style>
+ </Window.Style>
  <StackPanel Margin="48" VerticalAlignment="Center">
   <TextBlock Text="PHASE 1    /    DESKTOP" Foreground="#B499FF" FontWeight="SemiBold"/>
   <TextBlock Text="GameVault" FontSize="44" FontWeight="Bold" Margin="0,6,0,12"/>
-  <TextBlock Text="Ứng dụng đã khởi động. Thư viện game và quản lý bản lưu đang được phát triển." TextWrapping="Wrap" FontSize="16" Foreground="#CBD5E1"/>
+  <Button AutomationProperties.AutomationId="ThemeToggle" Content="{Binding ThemeAction}" Command="{Binding ToggleThemeCommand}" HorizontalAlignment="Left" Padding="12,6"/>
+  <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"/>
  </StackPanel>
 </Window>

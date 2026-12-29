@@ -1,3 +1,4 @@
+using GameVault.Application.Abstractions.Persistence;
 using GameVault.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,22 @@ public sealed class DatabaseTests : IDisposable
 
     private ServiceProvider BuildServices() =>
         new ServiceCollection().AddGameVaultDatabase(FilePath).BuildServiceProvider();
+
+    [Fact]
+    public async Task ThemeStoreUsesDefaultAndPersistsOnlySuccessfulChanges()
+    {
+        await using var services = BuildServices();
+        await services.InitializeDatabaseAsync();
+        var store = services.GetRequiredService<IThemeStore>();
+        Assert.False(await store.IsLightAsync(default));
+        await store.SetLightAsync(true, default);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.SetLightAsync(false, new(true)));
+        await using var reopened = BuildServices();
+        var reader = reopened.GetRequiredService<IThemeStore>();
+        Assert.True(await reader.IsLightAsync(default));
+        await reader.SetLightAsync(false, default);
+        Assert.False(await store.IsLightAsync(default));
+    }
 
     [Fact]
     public async Task NewDatabaseKeepsSettingsAcrossRestarts()
