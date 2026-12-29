@@ -70,6 +70,13 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("id");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("")
+                        .HasColumnName("status");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -78,6 +85,22 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("games", (string)null);
+                });
+
+            modelBuilder.Entity("GameVault.Infrastructure.Persistence.GenreRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("genres", (string)null);
                 });
 
             modelBuilder.Entity("GameVault.Infrastructure.Persistence.InstallationRow", b =>
@@ -95,11 +118,47 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("game_id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("platform_key")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("game_id");
 
+                    b.HasIndex("platform_key");
+
                     b.ToTable("game_installations", (string)null);
+                });
+
+            modelBuilder.Entity("GameVault.Infrastructure.Persistence.PlatformRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("platforms", (string)null);
+                });
+
+            modelBuilder.Entity("game_genres", b =>
+                {
+                    b.Property<Guid>("game_id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("genre_key")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("game_id", "genre_key");
+
+                    b.HasIndex("genre_key");
+
+                    b.ToTable("game_genres");
                 });
 
             modelBuilder.Entity("GameVault.Infrastructure.Persistence.ExecutableRow", b =>
@@ -121,7 +180,29 @@ namespace GameVault.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("GameVault.Infrastructure.Persistence.PlatformRow", "Platform")
+                        .WithMany()
+                        .HasForeignKey("platform_key")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Game");
+
+                    b.Navigation("Platform");
+                });
+
+            modelBuilder.Entity("game_genres", b =>
+                {
+                    b.HasOne("GameVault.Infrastructure.Persistence.GameRow", null)
+                        .WithMany()
+                        .HasForeignKey("game_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GameVault.Infrastructure.Persistence.GenreRow", null)
+                        .WithMany()
+                        .HasForeignKey("genre_key")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

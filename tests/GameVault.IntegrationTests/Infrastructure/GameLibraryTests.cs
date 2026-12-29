@@ -23,15 +23,22 @@ public sealed class GameLibraryTests : IDisposable
         {
             await services.InitializeDatabaseAsync();
             var library = services.GetRequiredService<IGameLibrary>();
-            var entry = await library.AddAsync("  Trò chơi  ", Executable, default);
+            var entry = await library.AddAsync("  Trò chơi  ", Executable, default,
+                " Steam ", " RPG, Soulslike, RPG ", " Playing ");
             Assert.NotNull(entry);
             Assert.Equal("Trò chơi", entry.Title);
             Assert.Equal(Executable, entry.ExecutablePath);
+            Assert.Equal("Steam", entry.Platform);
+            Assert.Equal(new[] { "RPG", "Soulslike" }, entry.Genres.Split(',').Select(value => value.Trim()).OrderBy(value => value));
+            Assert.Equal("Playing", entry.Status);
         }
         await using var reopened = Services();
         await reopened.InitializeDatabaseAsync();
         var saved = Assert.Single(await reopened.GetRequiredService<IGameLibrary>().ListAsync(default));
         Assert.Equal(Executable, saved.ExecutablePath);
+        Assert.Equal("Steam", saved.Platform);
+        Assert.Equal(new[] { "RPG", "Soulslike" }, saved.Genres.Split(',').Select(value => value.Trim()).OrderBy(value => value));
+        Assert.Equal("Playing", saved.Status);
         Assert.Equal("fixture", await File.ReadAllTextAsync(Executable));
     }
 
@@ -44,14 +51,55 @@ public sealed class GameLibraryTests : IDisposable
         var next = Path.Combine(root.CreateSubdirectory("Bản mới").FullName, "new.exe");
         await File.WriteAllTextAsync(Executable, "old");
         await File.WriteAllTextAsync(next, "new");
-        var original = (await library.AddAsync("Demo", Executable, default))!;
-        var edited = await library.UpdateAsync(original, "  Đã sửa  ", next, default);
-        Assert.Equal(new GameEntry(original.GameId, "Đã sửa", next), edited);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => library.UpdateAsync(original, "Stale", Executable, default));
+        var original = (await library.AddAsync("Demo", Executable, default,
+            "Steam", "RPG, Adventure", "Playing"))!;
+        var edited = await library.UpdateAsync(original, "  Đã sửa  ", next, default,
+            "GOG", "Action, RPG", "Paused");
+        Assert.NotNull(edited);
+        Assert.Equal(original.GameId, edited.GameId);
+        Assert.Equal("Đã sửa", edited.Title);
+        Assert.Equal(next, edited.ExecutablePath);
+        Assert.Equal("GOG", edited.Platform);
+        Assert.Equal(new[] { "Action", "RPG" }, edited.Genres.Split(',').Select(value => value.Trim()).OrderBy(value => value));
+        Assert.Equal("Paused", edited.Status);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.UpdateAsync(original, "Stale", Executable, default,
+            "Xbox", "Corrupted", "Stale"));
         await using var reopened = Services();
         Assert.Equal(edited, Assert.Single(await reopened.GetRequiredService<IGameLibrary>().ListAsync(default)));
         Assert.Equal("old", await File.ReadAllTextAsync(Executable));
         Assert.Equal("new", await File.ReadAllTextAsync(next));
+    }
+
+    [Fact]
+    public async Task NullMetadataUpdateKeepsExistingValuesAndSharedGenresStayIndependent()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        var secondPath = Path.Combine(root.FullName, "second.exe");
+        await File.WriteAllTextAsync(Executable, "one");
+        await File.WriteAllTextAsync(secondPath, "two");
+
+        var first = (await library.AddAsync("First", Executable, default,
+            "Steam", "RPG, Shared Genre", "Playing"))!;
+        var second = (await library.AddAsync("Second", secondPath, default,
+            "GOG", "Shared Genre, Strategy", "Playing"))!;
+
+        var updated = await library.UpdateAsync(first, "First Updated", Executable, default,
+            platform: null, genres: null, status: null);
+        Assert.NotNull(updated);
+        Assert.Equal("Steam", updated.Platform);
+        Assert.Equal("RPG, Shared Genre", updated.Genres);
+        Assert.Equal("Playing", updated.Status);
+
+        var changed = await library.UpdateAsync(updated, "First Updated", Executable, default,
+            genres: "Action, RPG");
+        Assert.NotNull(changed);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.RemoveAsync(updated, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.UpdateAsync(updated, updated.Title, Executable, default));
+        await library.RemoveAsync(changed, default);
+        Assert.Equal("Shared Genre, Strategy", second.Genres);
+        Assert.Equal(second, (await library.ListAsync(default)).Single(game => game.GameId == second.GameId));
     }
 
     [Fact]

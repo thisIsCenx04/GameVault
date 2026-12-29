@@ -4,6 +4,59 @@
  Foreground="{DynamicResource Ink}" FontSize="14">
  <UserControl.Resources>
   <BooleanToVisibilityConverter x:Key="VisibleWhen"/>
+  <Style TargetType="ComboBox">
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <ToggleButton Focusable="False" ClickMode="Press" BorderBrush="{TemplateBinding BorderBrush}"
+                     IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border Background="{DynamicResource Surface}" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <DockPanel IsHitTestVisible="False" Margin="10,8">
+        <TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE70D;" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"/>
+        <TextBlock Text="{TemplateBinding Text}" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True">
+        <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                Background="{DynamicResource Surface}" BorderThickness="1" BorderBrush="{DynamicResource Line}" Padding="3" CornerRadius="6">
+         <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+       <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+   <Setter Property="ItemContainerStyle">
+    <Setter.Value>
+     <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="ComboBoxItem">
+         <Border Background="{TemplateBinding Background}" Padding="9,6" CornerRadius="4"><ContentPresenter/></Border>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
+      <Setter Property="Background" Value="Transparent"/>
+      <Style.Triggers>
+       <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+       <Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" Value="{DynamicResource Selection}"/></Trigger>
+      </Style.Triggers>
+     </Style>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <Style TargetType="TextBox">
    <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -68,9 +121,31 @@
     <TextBox x:Name="LibrarySearch" AutomationProperties.AutomationId="LibrarySearch"
              TabIndex="0" AutomationProperties.Name="Tìm game theo tên" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
    </DockPanel>
-   <TextBlock AutomationProperties.AutomationId="SearchResultCount" Foreground="{DynamicResource Subtle}"
-              Margin="0,8,0,0" Visibility="{Binding HasSearch, Converter={StaticResource VisibleWhen}}"
-              AutomationProperties.LiveSetting="Polite" Text="{Binding FilteredGames.Count, StringFormat={}{0} kết quả}"/>
+   <Grid Margin="0,12,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel Margin="0,0,8,0">
+     <Label Target="{Binding ElementName=FilterPlatform}" Content="Nền tảng" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
+     <ComboBox x:Name="FilterPlatform" AutomationProperties.Name="Lọc theo nền tảng" AutomationProperties.AutomationId="FilterPlatform" ItemsSource="{Binding Platforms}"
+               SelectedItem="{Binding FilterPlatform, Mode=TwoWay}"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+     <Label Target="{Binding ElementName=FilterGenre}" Content="Thể loại" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
+     <ComboBox x:Name="FilterGenre" AutomationProperties.Name="Lọc theo thể loại" AutomationProperties.AutomationId="FilterGenre" ItemsSource="{Binding Genres}"
+               SelectedItem="{Binding FilterGenre, Mode=TwoWay}"/>
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+     <Label Target="{Binding ElementName=FilterStatus}" Content="Trạng thái" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
+     <ComboBox x:Name="FilterStatus" AutomationProperties.Name="Lọc theo trạng thái" AutomationProperties.AutomationId="FilterStatus" ItemsSource="{Binding Statuses}"
+               SelectedItem="{Binding FilterStatus, Mode=TwoWay}"/>
+    </StackPanel>
+   </Grid>
+   <DockPanel Margin="0,8,0,0" Visibility="{Binding HasCriteria, Converter={StaticResource VisibleWhen}}">
+    <Button Content="Xóa bộ lọc" AutomationProperties.AutomationId="ClearFilters" Command="{Binding ClearFiltersCommand}"
+            Visibility="{Binding HasFilters, Converter={StaticResource VisibleWhen}}" DockPanel.Dock="Right"/>
+    <TextBlock AutomationProperties.AutomationId="SearchResultCount" Foreground="{DynamicResource Subtle}"
+               VerticalAlignment="Center"
+               AutomationProperties.LiveSetting="Polite" Text="{Binding FilteredGames.Count, StringFormat={}{0} kết quả}"/>
+   </DockPanel>
   </StackPanel>
   <Border Visibility="{Binding Editing, Converter={StaticResource VisibleWhen}}" Padding="22" Margin="0,0,0,16"
           Background="{DynamicResource Surface}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Line}">
@@ -91,6 +166,20 @@
     </Grid>
     <Label Target="{Binding ElementName=GameName}" Content="Tên game" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
     <TextBox x:Name="GameName" AutomationProperties.Name="Tên game" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <StackPanel Margin="0,0,8,0">
+      <Label Target="{Binding ElementName=Platform}" Content="Nền tảng" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
+      <TextBox x:Name="Platform" AutomationProperties.Name="Nền tảng" AutomationProperties.AutomationId="Platform" Text="{Binding Platform, UpdateSourceTrigger=PropertyChanged}"/>
+     </StackPanel>
+     <StackPanel Grid.Column="1">
+      <Label Target="{Binding ElementName=Status}" Content="Trạng thái" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
+      <ComboBox x:Name="Status" AutomationProperties.Name="Trạng thái" AutomationProperties.AutomationId="Status" ItemsSource="{Binding PlayStatuses}"
+                SelectedItem="{Binding Status, Mode=TwoWay}"/>
+     </StackPanel>
+    </Grid>
+    <Label Target="{Binding ElementName=GenreText}" Content="Thể loại (phân cách bằng dấu phẩy)" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
+    <TextBox x:Name="GenreText" AutomationProperties.Name="Thể loại" AutomationProperties.AutomationId="GenreText" Text="{Binding GenreText, UpdateSourceTrigger=PropertyChanged}"/>
     <TextBlock AutomationProperties.AutomationId="AddError" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource Error}"
                Text="{Binding Error}" Margin="0,8,0,0" TextWrapping="Wrap">
      <TextBlock.Style>
@@ -161,7 +250,7 @@
       <Button Content="Xóa khỏi thư viện" Foreground="{DynamicResource Error}" Command="{Binding RemoveCommand}" AutomationProperties.AutomationId="ConfirmRemove"/>
      </StackPanel>
     </StackPanel>
-    <TextBlock Text="Không tìm thấy game. Thử tên khác hoặc xóa tìm kiếm."
+    <TextBlock Text="Không tìm thấy game phù hợp. Hãy thay đổi tìm kiếm hoặc bộ lọc."
                AutomationProperties.AutomationId="NoSearchResults" TextWrapping="Wrap"
                HorizontalAlignment="Center" Margin="0,46" Foreground="{DynamicResource Subtle}">
      <TextBlock.Style>

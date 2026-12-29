@@ -47,6 +47,35 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task FiltersMigrationKeepsExistingInstallationAndBacksUpOldDatabase()
+    {
+        root.CreateSubdirectory("Database");
+        await using var services = BuildServices();
+        var factory = services.GetRequiredService<IDbContextFactory<GameVaultDbContext>>();
+        var game = Guid.NewGuid();
+        var installation = Guid.NewGuid();
+        var file = Path.Combine(root.FullName, "Game cũ.exe");
+        await using (var old = await factory.CreateDbContextAsync())
+        {
+            await old.GetService<IMigrator>().MigrateAsync("20261229013751_GameLibrary");
+            await old.Database.ExecuteSqlAsync($"INSERT INTO games (id,title) VALUES ({game},'Demo')");
+            await old.Database.ExecuteSqlAsync($"INSERT INTO game_installations (id,game_id,directory) VALUES ({installation},{game},{root.FullName})");
+            await old.Database.ExecuteSqlAsync($"INSERT INTO game_executables (id,installation_id,path,path_key) VALUES ({Guid.NewGuid()},{installation},{file},{file.ToUpperInvariant()})");
+        }
+        await services.InitializeDatabaseAsync();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        Assert.Equal(new GameEntry(game, "Demo", file), Assert.Single(await library.ListAsync(default)));
+        var backup = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(FilePath)!, "*.bak"));
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = backup, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT path FROM game_executables";
+        Assert.Equal(file, await command.ExecuteScalarAsync());
+    }
+
+    [Fact]
     public async Task ThemeStoreUsesDefaultAndPersistsOnlySuccessfulChanges()
     {
         await using var services = BuildServices();

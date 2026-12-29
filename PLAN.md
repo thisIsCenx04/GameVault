@@ -3,7 +3,9 @@
 ## Bàn giao giữa các phiên
 
 - Điều phối dự án theo AGENTS.md. Codex CLI 0.145.0 đọc cấu hình Astra 6.3 medium, 4 luồng và độ sâu 1 qua `config/read`. Đã kiểm tra 3 file vai trò bằng tomllib và chạy thử 3 nhóm chỉ đọc với model chỉ định trực tiếp. Chưa kiểm chứng tự chọn vai trò trong phiên mới.
-- **P2.3 FE-05 đã đạt trên Windows x64.** Tìm theo một phần tên ngay khi nhập, bỏ khoảng trắng đầu cuối, bỏ qua hoa thường, giữ dấu và thứ tự. Lọc lại sau khi thêm, sửa, xóa. Phân biệt thư viện trống với không có kết quả. Tiếp theo FE-06, cần đối chiếu nguồn dữ liệu nền tảng, thể loại và trạng thái trước khi lọc.
+- **P2.4 FE-06 đã đạt trên Windows x64.** Lọc kết hợp tên, nền tảng của bản cài, thể loại và trạng thái chơi. Các trường tùy chọn do người dùng nhập khi thêm hoặc sửa. Thể loại phân cách bằng dấu phẩy. Game cũ có thể tìm qua Chưa phân loại. Chưa tự nhận diện từ Steam. Tiếp theo FE-07 yêu thích.
+- Migration LibraryFilters thêm platforms, genres, game_genres, liên kết nền tảng và trạng thái. Đã kiểm tra DB mới, nâng cấp từ GameLibrary và đọc lại bản sao lưu bằng SQLite tạm. Restore, build Release và test theo AGENTS.md đạt 63/63, không lỗi hay cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, bao gồm đổi bộ lọc, xóa truy vấn và sửa/xóa game khi đang lọc. Đã xem hai giao diện, Impeccable detect --json --changed không báo lỗi. Đã kiểm tra Esc và Alt+F4, chọn mục qua UI Automation, chưa thử riêng phím mũi tên trong danh sách thả xuống.
+- **P2.3 FE-05 đã đạt trên Windows x64.** Tìm theo một phần tên ngay khi nhập, bỏ khoảng trắng đầu cuối, bỏ qua hoa thường, giữ dấu và thứ tự. Lọc lại sau khi thêm, sửa, xóa. Phân biệt thư viện trống với không có kết quả.
 - `dotnet test tests/GameVault.UnitTests -c Release --filter FullyQualifiedName~GameSearchTests` đạt 7/7. Restore, build Release và test theo AGENTS.md đạt 58/58, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 7/7, gồm lọc và thao tác với hai game giả. Đã xem ảnh sáng/tối và chạy Impeccable detect --json --changed, không có cảnh báo. Chưa thử riêng phím truy cập Alt+T.
 
 - **P2.1 đã đạt trên Windows x64, P2 chưa hoàn thành.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp.
@@ -103,7 +105,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 - [x] FE-03 · Sửa thông tin
 - [x] FE-04 · Xóa khỏi thư viện, giữ file game
 - [x] FE-05 · Tìm kiếm
-- [ ] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
+- [x] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
 - [ ] FE-07 · Yêu thích
 - [ ] FE-08 · Bộ sưu tập
 - [ ] FE-09 · Đổi cover, banner và logo

@@ -74,4 +74,51 @@ public sealed class GameSearchTests
 
         Assert.Empty(GameSearch.Filter(new[] { game }, "nightreign"));
     }
+
+    [Fact]
+    public void AppliesPlatformGenreAndStatusFiltersTogether()
+    {
+        var matching = Entry("Nightreign", platform: "Steam", genres: "Action, RPG", status: "Playing");
+        var games = new[]
+        {
+            matching,
+            Entry("Nightreign", platform: "GOG", genres: "Action, RPG", status: "Playing"),
+            Entry("Nightreign", platform: "Steam", genres: "Action", status: "Playing"),
+            Entry("Nightreign", platform: "Steam", genres: "Action, RPG", status: "Paused")
+        };
+
+        var result = GameSearch.Filter(games, "NIGHT", "steam", "rpg", "playing");
+
+        Assert.Equal(new[] { matching }, result);
+    }
+
+    [Fact]
+    public void EmptyFilterValuesSelectEntriesMissingThatMetadata()
+    {
+        var missingAll = Entry("Unknown Game");
+        var withPlatform = Entry("Known Platform", platform: "Steam");
+        var games = new[] { missingAll, withPlatform };
+
+        Assert.Equal(new[] { missingAll }, GameSearch.Filter(games, null, "", "", ""));
+        Assert.Equal(new[] { withPlatform }, GameSearch.Filter(games, null, "steam"));
+        Assert.Equal(games, GameSearch.Filter(games, null));
+    }
+
+    [Fact]
+    public void GenreFilterMatchesWholeCsvItemsRatherThanSubstrings()
+    {
+        var exact = Entry("Exact", genres: "Action RPG, Adventure");
+        var partial = Entry("Partial", genres: "Action, Adventure");
+
+        Assert.Equal(new[] { partial }, GameSearch.Filter(new[] { exact, partial }, null, genre: "action"));
+        Assert.Equal(new[] { exact }, GameSearch.Filter(new[] { exact, partial }, null, genre: "action rpg"));
+    }
+
+    private static GameEntry Entry(
+        string title,
+        string path = @"C:\Games\game.exe",
+        string platform = "",
+        string genres = "",
+        string status = "") =>
+        new(Guid.NewGuid(), title, path, platform, genres, status);
 }

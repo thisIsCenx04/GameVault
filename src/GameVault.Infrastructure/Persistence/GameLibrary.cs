@@ -8,6 +8,8 @@ internal sealed class GameRow
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Title { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public List<GenreRow> Genres { get; set; } = [];
 }
 
 internal sealed class InstallationRow
@@ -15,6 +17,19 @@ internal sealed class InstallationRow
     public Guid Id { get; init; } = Guid.NewGuid();
     public required GameRow Game { get; init; }
     public required string Directory { get; set; }
+    public PlatformRow? Platform { get; set; }
+}
+
+internal sealed class PlatformRow
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+}
+
+internal sealed class GenreRow
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
 }
 
 internal sealed class ExecutableRow
@@ -27,13 +42,16 @@ internal sealed class ExecutableRow
 
 internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory) : IGameLibrary
 {
-    public Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token) =>
-        SaveAsync(null, title, executablePath, token);
+    public Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token,
+        string? platform = null, string? genres = null, string? status = null) =>
+        SaveAsync(null, title, executablePath, token, platform, genres, status);
 
-    public Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token) =>
-        SaveAsync(original, title, executablePath, token);
+    public Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token,
+        string? platform = null, string? genres = null, string? status = null) =>
+        SaveAsync(original, title, executablePath, token, platform, genres, status);
 
-    private Task<GameEntry?> SaveAsync(GameEntry? original, string title, string executablePath, CancellationToken token) =>
+    private Task<GameEntry?> SaveAsync(GameEntry? original, string title, string executablePath, CancellationToken token,
+        string? platform, string? genres, string? status) =>
         Task.Run<GameEntry?>(async () =>
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -49,25 +67,44 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
             var directory = Path.GetDirectoryName(path)!;
             await using var db = await factory.CreateDbContextAsync(token);
             await using var transaction = await db.Database.BeginTransactionAsync(token);
-            GameRow game;
+            ExecutableRow row;
             if (original is null)
             {
-                game = new GameRow { Title = title.Trim() };
-                db.Add(new ExecutableRow
+                row = new ExecutableRow
                 {
-                    Installation = new InstallationRow { Game = game, Directory = directory },
+                    Installation = new InstallationRow
+                    {
+                        Game = new GameRow { Title = title.Trim() },
+                        Directory = directory
+                    },
                     Path = path, PathKey = key
-                });
+                };
+                db.Add(row);
             }
             else
             {
-                var row = await FindCurrentAsync(db, original, token);
-                game = row.Installation.Game;
-                game.Title = title.Trim();
+                row = await FindCurrentAsync(db, original, token);
+                row.Installation.Game.Title = title.Trim();
                 row.Installation.Directory = directory;
                 row.Path = path;
                 row.PathKey = key;
             }
+
+            if (platform is not null)
+            {
+                row.Installation.Platform = await ResolvePlatformAsync(db, platform.Trim(), token);
+            }
+
+            if (genres is not null)
+            {
+                row.Installation.Game.Genres = await ResolveGenresAsync(db, genres, token);
+            }
+
+            if (status is not null)
+            {
+                row.Installation.Game.Status = status.Trim();
+            }
+
             try
             {
                 await db.SaveChangesAsync(token);
@@ -80,14 +117,60 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
                 throw;
             }
             await transaction.CommitAsync(token);
-            return new GameEntry(game.Id, game.Title, path);
+            return ToEntry(row);
         }, token);
 
-    private static async Task<ExecutableRow> FindCurrentAsync(GameVaultDbContext db, GameEntry original, CancellationToken token) =>
-        await db.Set<ExecutableRow>().Include(e => e.Installation).ThenInclude(i => i.Game)
-            .SingleOrDefaultAsync(e => e.Installation.Game.Id == original.GameId &&
-                e.Path == original.ExecutablePath && e.Installation.Game.Title == original.Title, token)
-        ?? throw new InvalidOperationException("Library entry has changed.");
+    private static async Task<PlatformRow?> ResolvePlatformAsync(GameVaultDbContext db, string name, CancellationToken token)
+    {
+        if (name.Length == 0)
+        {
+            return null;
+        }
+
+        var key = name.ToUpperInvariant();
+        return await db.Set<PlatformRow>().FindAsync([key], token) ?? new PlatformRow { Key = key, Name = name };
+    }
+
+    private static async Task<List<GenreRow>> ResolveGenresAsync(GameVaultDbContext db, string genres, CancellationToken token)
+    {
+        var names = genres.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var requested = names.Select(name => new GenreRow { Key = name.ToUpperInvariant(), Name = name }).ToArray();
+        if (requested.Length == 0)
+        {
+            return [];
+        }
+
+        var keys = requested.Select(genre => genre.Key).ToArray();
+        var existing = await db.Set<GenreRow>().Where(genre => keys.Contains(genre.Key))
+            .ToDictionaryAsync(genre => genre.Key, token);
+        return requested.Select(genre => existing.GetValueOrDefault(genre.Key) ?? genre).ToList();
+    }
+
+    private static async Task<ExecutableRow> FindCurrentAsync(GameVaultDbContext db, GameEntry original, CancellationToken token)
+    {
+        var row = await WithMetadata(db).SingleOrDefaultAsync(e => e.Installation.Game.Id == original.GameId &&
+            e.Path == original.ExecutablePath && e.Installation.Game.Title == original.Title, token);
+
+        if (row is null || ToEntry(row) != original)
+        {
+            throw new InvalidOperationException("Library entry has changed.");
+        }
+
+        return row;
+    }
+
+    private static IQueryable<ExecutableRow> WithMetadata(GameVaultDbContext db) =>
+        db.Set<ExecutableRow>()
+            .Include(e => e.Installation).ThenInclude(i => i.Platform)
+            .Include(e => e.Installation).ThenInclude(i => i.Game).ThenInclude(g => g.Genres);
+
+    private static GameEntry ToEntry(ExecutableRow row)
+    {
+        var game = row.Installation.Game;
+        var genres = string.Join(", ", game.Genres.Select(genre => genre.Name).Order(StringComparer.OrdinalIgnoreCase));
+        return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty, genres, game.Status);
+    }
 
     public Task RemoveAsync(GameEntry original, CancellationToken token) =>
         Task.Run(async () =>
@@ -112,9 +195,9 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
         Task.Run<IReadOnlyList<GameEntry>>(async () =>
         {
             await using var db = await factory.CreateDbContextAsync(token);
-            return await db.Set<ExecutableRow>()
+            var rows = await WithMetadata(db).AsNoTracking()
                 .OrderBy(e => e.Installation.Game.Title).ThenBy(e => e.PathKey)
-                .Select(e => new GameEntry(e.Installation.Game.Id, e.Installation.Game.Title, e.Path))
                 .ToListAsync(token);
+            return rows.Select(ToEntry).ToArray();
         }, token);
 }

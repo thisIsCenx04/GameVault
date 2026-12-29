@@ -6,10 +6,44 @@ using System.IO;
 
 namespace GameVault.Desktop.ViewModels;
 
+public sealed record FilterOption(string? Value)
+{
+    public override string ToString() => Value switch
+    {
+        null => "Tất cả",
+        "" => "Chưa phân loại",
+        _ => Value
+    };
+}
+
 public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : ObservableObject
 {
+    private static readonly FilterOption All = new(Value: null);
+    private const string Unset = "Chưa phân loại";
+    public IReadOnlyList<string> PlayStatuses { get; } = [Unset, "Chưa chơi", "Đang chơi", "Đã hoàn thành", "Tạm dừng"];
+    [ObservableProperty] private string platform = "";
+    [ObservableProperty] private string genreText = "";
+    [ObservableProperty] private string status = Unset;
+
+    public IReadOnlyList<FilterOption> Platforms { get; private set; } = [All];
+    public IReadOnlyList<FilterOption> Genres { get; private set; } = [All];
+    public IReadOnlyList<FilterOption> Statuses { get; private set; } = [All];
+    [ObservableProperty] private FilterOption filterPlatform = All;
+    [ObservableProperty] private FilterOption filterGenre = All;
+    [ObservableProperty] private FilterOption filterStatus = All;
+    public bool HasFilters => FilterPlatform != All || FilterGenre != All || FilterStatus != All;
+    public bool HasCriteria => HasSearch || HasFilters;
+
+    private static FilterOption[] Options(IEnumerable<string> values, FilterOption selected) =>
+        [All, new(""), .. values.Append(selected.Value ?? "").Where(v => v.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+            .Select(v => new FilterOption(v))];
+
+    [RelayCommand]
+    private void ClearFilters() => FilterPlatform = FilterGenre = FilterStatus = All;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasGames))]
+    [NotifyPropertyChangedFor(nameof(HasGames), nameof(HasNoResults))]
     private IReadOnlyList<GameEntry> games = [];
 
     [ObservableProperty]
@@ -26,11 +60,34 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
 
     partial void OnGamesChanged(IReadOnlyList<GameEntry> value)
     {
-        if (value.Count == 0) ClearSearch();
-        FilteredGames = GameSearch.Filter(value, SearchText);
+        if (value.Count == 0)
+        {
+            ClearSearch();
+            ClearFilters();
+        }
+        Platforms = Options(value.Select(g => g.Platform), FilterPlatform);
+        Genres = Options(value.SelectMany(g => g.Genres.Split(',', StringSplitOptions.TrimEntries)), FilterGenre);
+        Statuses = Options(PlayStatuses.Skip(1).Concat(value.Select(g => g.Status)), FilterStatus);
+        OnPropertyChanged(nameof(Platforms));
+        OnPropertyChanged(nameof(Genres));
+        OnPropertyChanged(nameof(Statuses));
+        RefreshResults();
     }
 
-    partial void OnSearchTextChanged(string value) => FilteredGames = GameSearch.Filter(Games, value);
+    partial void OnSearchTextChanged(string value) => RefreshResults();
+    partial void OnFilterPlatformChanged(FilterOption value) => RefreshResults();
+    partial void OnFilterGenreChanged(FilterOption value) => RefreshResults();
+    partial void OnFilterStatusChanged(FilterOption value) => RefreshResults();
+
+    private void RefreshResults()
+    {
+        var results = GameSearch.Filter(Games, SearchText, FilterPlatform.Value, FilterGenre.Value, FilterStatus.Value);
+        // Preserve row controls and their automation peers when only the criteria changed.
+        if (!FilteredGames.SequenceEqual(results))
+            FilteredGames = results;
+        OnPropertyChanged(nameof(HasFilters));
+        OnPropertyChanged(nameof(HasCriteria));
+    }
 
     [RelayCommand]
     private void ClearSearch() => SearchText = "";
@@ -91,6 +148,9 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Original = game;
         Title = game.Title;
         ExecutablePath = game.ExecutablePath;
+        Platform = game.Platform;
+        GenreText = game.Genres;
+        Status = game.Status.Length == 0 ? Unset : game.Status;
         Editing = true;
     }
 
@@ -100,6 +160,8 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Editing = false;
         Original = null;
         Title = ExecutablePath = "";
+        Platform = GenreText = "";
+        Status = Unset;
         Error = null;
     }
 
@@ -116,9 +178,10 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         try
         {
             var path = ExecutablePath.Trim().Trim('"');
+            var playStatus = Status == Unset ? "" : Status;
             var entry = Original is null
-                ? await library.AddAsync(Title, path, token)
-                : await library.UpdateAsync(Original, Title, path, token);
+                ? await library.AddAsync(Title, path, token, Platform, GenreText, playStatus)
+                : await library.UpdateAsync(Original, Title, path, token, Platform, GenreText, playStatus);
             if (entry is null)
             {
                 Error = "Tệp này đã có trong thư viện. Hãy chọn tệp khác.";

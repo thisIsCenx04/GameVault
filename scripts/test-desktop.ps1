@@ -68,6 +68,25 @@ function Test-ManualGame($Window, [string]$Directory) {
     if ((Get-Content -LiteralPath $path) -ne 'synthetic fixture') { throw 'Fixture changed' }
 }
 
+function Select-DesktopOption($Window, [string]$Id, [string]$Pattern) {
+    $combo = Wait-DesktopControl $Window $Id ''
+    $popup = $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $popup.Expand()
+    try {
+        $condition = [Windows.Automation.PropertyCondition]::new(
+            [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+        foreach ($item in $combo.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+            if ($item.Current.Name -match $Pattern) {
+                $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                return
+            }
+        }
+        throw "Missing option $Pattern in $Id"
+    } finally {
+        $popup.Collapse()
+    }
+}
+
 function Test-LibrarySearch($Window, [string]$Directory) {
     $search = (Wait-DesktopControl $Window LibrarySearch 'T.m game theo t.n').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
     $search.SetValue('  riVER  ')
@@ -77,11 +96,24 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     Set-Content -LiteralPath $path -Value 'second fixture'
     Invoke-DesktopButton $Window BeginAdd
     (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Silver River')
+    (Wait-DesktopControl $Window Platform '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Steam')
+    (Wait-DesktopControl $Window GenreText '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Adventure, RPG')
+    Select-DesktopOption $Window Status '^.ang ch.i$'
     (Wait-DesktopControl $Window GamePath).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
     Invoke-DesktopButton $Window SaveGame
     Wait-DesktopControl $Window LibraryCount '^2 game$' | Out-Null
     Wait-DesktopControl $Window SearchResultCount '^1 k.t qu.$' | Out-Null
     Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
+    Select-DesktopOption $Window FilterPlatform '^Steam$'
+    Select-DesktopOption $Window FilterGenre '^RPG$'
+    Select-DesktopOption $Window FilterStatus '^Ch.a ch.i$'
+    Wait-DesktopControl $Window NoSearchResults | Out-Null
+    Select-DesktopOption $Window FilterStatus '^.ang ch.i$'
+    Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
+    Invoke-DesktopButton $Window LibrarySearchClear
+    Wait-DesktopControl $Window SearchResultCount '^1 k.t qu.$' | Out-Null
+    Wait-DesktopControl $Window GameTitle '^Silver River$' | Out-Null
+    $search.SetValue('river')
     Invoke-DesktopButton $Window EditGame
     (Wait-DesktopControl $Window GameName).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Silver Lake')
     Invoke-DesktopButton $Window SaveGame
@@ -94,6 +126,8 @@ function Test-LibrarySearch($Window, [string]$Directory) {
     Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
     Wait-DesktopControl $Window NoSearchResults | Out-Null
     Invoke-DesktopButton $Window LibrarySearchClear
+    Wait-DesktopControl $Window NoSearchResults | Out-Null
+    Invoke-DesktopButton $Window ClearFilters
     Wait-DesktopControl $Window GameTitle '^Orchid Valley II$' | Out-Null
     if ($search.Current.Value -ne '' -or (Get-Content -LiteralPath $path) -ne 'second fixture') {
         throw 'Search was not cleared or the second fixture changed'
