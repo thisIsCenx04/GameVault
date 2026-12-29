@@ -6,6 +6,7 @@ obj/
 TestResults/
 *.db
 *.db-*
+*.db.*.bak*
 *.log
 .env
 .local/
