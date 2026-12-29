@@ -154,6 +154,73 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task ArtworkPathsPersistCanBePreservedReplacedAndUnlinkedWithoutDeletingFiles()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var cover = Path.Combine(root.FullName, "cover.png");
+        var banner = Path.Combine(root.FullName, "banner.jpg");
+        var logo = Path.Combine(root.FullName, "logo.jpeg");
+        var replacement = Path.Combine(root.FullName, "replacement.jpg");
+        foreach (var imagePath in new[] { cover, banner, logo, replacement })
+            await File.WriteAllTextAsync(imagePath, "synthetic image fixture");
+
+        var added = (await library.AddAsync("Artwork Game", Executable, default,
+            coverPath: cover, bannerPath: banner, logoPath: logo))!;
+        await using var reopened = Services();
+        await reopened.InitializeDatabaseAsync();
+        var reopenedLibrary = reopened.GetRequiredService<IGameLibrary>();
+        var saved = Assert.Single(await reopenedLibrary.ListAsync(default));
+        Assert.Equal(cover, saved.CoverPath);
+        Assert.Equal(banner, saved.BannerPath);
+        Assert.Equal(logo, saved.LogoPath);
+
+        var preserved = await reopenedLibrary.UpdateAsync(saved, saved.Title, saved.ExecutablePath, default);
+        Assert.NotNull(preserved);
+        Assert.Equal(cover, preserved.CoverPath);
+        Assert.Equal(banner, preserved.BannerPath);
+        Assert.Equal(logo, preserved.LogoPath);
+
+        var replaced = await reopenedLibrary.UpdateAsync(preserved, saved.Title, saved.ExecutablePath, default,
+            coverPath: replacement, bannerPath: "", logoPath: null);
+        Assert.NotNull(replaced);
+        Assert.Equal(replacement, replaced.CoverPath);
+        Assert.Equal("", replaced.BannerPath);
+        Assert.Equal(logo, replaced.LogoPath);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => reopenedLibrary.UpdateAsync(saved, saved.Title, saved.ExecutablePath, default,
+            coverPath: cover));
+
+        Assert.Equal("synthetic image fixture", await File.ReadAllTextAsync(cover));
+        Assert.Equal("synthetic image fixture", await File.ReadAllTextAsync(banner));
+        Assert.Equal("synthetic image fixture", await File.ReadAllTextAsync(logo));
+        Assert.Equal("synthetic image fixture", await File.ReadAllTextAsync(replacement));
+    }
+
+    [Fact]
+    public async Task ArtworkPathsRejectInvalidLocalReferences()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var validImage = Path.Combine(root.FullName, "valid.png");
+        await File.WriteAllTextAsync(validImage, "synthetic image fixture");
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => library.AddAsync("Relative", Executable, default,
+            coverPath: "relative.png"));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => library.AddAsync("Missing", Executable, default,
+            coverPath: Path.Combine(root.FullName, "missing.png")));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => library.AddAsync("Wrong extension", Executable, default,
+            coverPath: Path.Combine(root.FullName, "valid.gif")));
+        var game = (await library.AddAsync("Valid", Executable, default, coverPath: validImage))!;
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => library.UpdateAsync(game, game.Title, game.ExecutablePath, default,
+            bannerPath: "relative.jpg"));
+        Assert.Equal(game, Assert.Single(await library.ListAsync(default)));
+    }
+
+    [Fact]
     public async Task NullMetadataUpdateKeepsExistingValuesAndSharedGenresStayIndependent()
     {
         await using var services = Services();
