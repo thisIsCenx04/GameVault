@@ -7,7 +7,7 @@
 - `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~GameLibraryTests` đạt 3/3. Restore, build Release, test theo AGENTS.md đạt 45/45, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 6/6 với fixture giả, gồm nhập đường dẫn, thiếu tên, trùng, hủy và mở lại. Đã xem ảnh cửa sổ ở cả hai giao diện. Chưa thử riêng hộp thoại chọn file Windows.
 - Kiểm tra thiết kế tự động trên Windows dùng Impeccable trong `.agents/skills/impeccable` (cài riêng theo máy, nguồn pbakaus/impeccable tại 5b8a57f). `.codex/hooks.json` chạy sau chỉnh sửa và cuối lượt khi Codex đã nạp và tin cậy hook. `.agents/skills/impeccable/scripts/impeccable.cmd hooks status` báo wired, mô phỏng apply_patch nhận MainWindow.xaml. XAML chỉ được quét dạng text. Trên máy mới cần cài skill vào cùng vị trí và duyệt hook trong Codex.
 - Test ThemeContrastTests tự chạy trong xUnit và CI, không phụ thuộc Impeccable. Đã thử trên bản sao có độ tương phản 1:1 và xác nhận test báo lỗi. Restore, build Release và test theo AGENTS.md đạt 47/47 sau khi trả lại bảng màu đúng. Kiểm tra cặp màu nền đặc không thay thế kiểm tra hiển thị thực tế.
-- Tiếp theo P2.2 sửa thông tin game (FE-03), sau đó xóa liên kết khỏi thư viện và giữ nguyên file game (FE-04).
+- P2.2 FE-03 đã cho phép sửa tên và đường dẫn, giữ ID, chặn đường dẫn trùng và bản ghi đã thay đổi. Build Release và test theo AGENTS.md đạt 49/49, script Desktop 6/6, gồm hủy, lưu và mở lại. Tiếp theo FE-04 xóa liên kết khỏi thư viện và giữ nguyên file game.
 
 ### Kết quả P1 đã chốt ngày 2026-12-29
 - P1.1 Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
@@ -95,7 +95,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 
 - [x] FE-01 · Xem thư viện
 - [x] FE-02 · Thêm game
-- [ ] FE-03 · Sửa thông tin
+- [x] FE-03 · Sửa thông tin
 - [ ] FE-04 · Xóa khỏi thư viện, giữ file game
 - [ ] FE-05 · Tìm kiếm
 - [ ] FE-06 · Lọc theo nền tảng, thể loại và trạng thái

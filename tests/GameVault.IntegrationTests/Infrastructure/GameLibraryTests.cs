@@ -36,6 +36,44 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task EditKeepsIdentityAndFilesAndRejectsStaleChanges()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        var next = Path.Combine(root.CreateSubdirectory("Bản mới").FullName, "new.exe");
+        await File.WriteAllTextAsync(Executable, "old");
+        await File.WriteAllTextAsync(next, "new");
+        var original = (await library.AddAsync("Demo", Executable, default))!;
+        var edited = await library.UpdateAsync(original, "  Đã sửa  ", next, default);
+        Assert.Equal(new GameEntry(original.GameId, "Đã sửa", next), edited);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.UpdateAsync(original, "Stale", Executable, default));
+        await using var reopened = Services();
+        Assert.Equal(edited, Assert.Single(await reopened.GetRequiredService<IGameLibrary>().ListAsync(default)));
+        Assert.Equal("old", await File.ReadAllTextAsync(Executable));
+        Assert.Equal("new", await File.ReadAllTextAsync(next));
+    }
+
+    [Fact]
+    public async Task RejectedEditLeavesBothEntriesIntact()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        var other = Path.Combine(root.FullName, "other.exe");
+        await File.WriteAllTextAsync(Executable, "one");
+        await File.WriteAllTextAsync(other, "two");
+        var first = (await library.AddAsync("A", Executable, default))!;
+        var second = await library.AddAsync("B", other, default);
+        Assert.NotNull(second);
+        Assert.Null(await library.UpdateAsync(first, "Duplicate", other, default));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => library.UpdateAsync(first, "Missing", other + ".exe", default));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => library.UpdateAsync(first, " ", Executable, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => library.UpdateAsync(first, "C", Executable, new(true)));
+        Assert.Equal(new[] { first, second }, await library.ListAsync(default));
+    }
+
+    [Fact]
     public async Task ConcurrentDuplicatePathsProduceOneInstallationAndNoOrphans()
     {
         await File.WriteAllTextAsync(Executable, "fixture");

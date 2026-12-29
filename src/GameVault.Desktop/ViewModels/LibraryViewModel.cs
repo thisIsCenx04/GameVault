@@ -12,6 +12,11 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     private IReadOnlyList<GameEntry> games = [];
 
     [ObservableProperty] private bool editing;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditorTitle), nameof(SaveLabel))]
+    private GameEntry? original;
+    public string EditorTitle => Original is null ? "Thêm game từ máy tính" : "Sửa thông tin game";
+    public string SaveLabel => Original is null ? "Lưu vào thư viện" : "Lưu thay đổi";
     [ObservableProperty] private string title = "";
     [ObservableProperty] private string executablePath = "";
     [ObservableProperty] private string? error;
@@ -22,16 +27,27 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     private void BeginAdd() => Editing = true;
 
     [RelayCommand]
-    private void CancelAdd()
+    private void BeginEdit(GameEntry game)
+    {
+        Original = game;
+        Title = game.Title;
+        ExecutablePath = game.ExecutablePath;
+        Editing = true;
+    }
+
+    [RelayCommand]
+    private void CancelEdit()
     {
         Editing = false;
+        Original = null;
         Title = ExecutablePath = "";
         Error = null;
     }
 
     [RelayCommand]
-    private async Task AddAsync(CancellationToken token)
+    private async Task SaveAsync(CancellationToken token)
     {
+        var operation = Original is null ? Operation.AddGame : Operation.EditGame;
         Error = null;
         if (string.IsNullOrWhiteSpace(Title))
         {
@@ -40,16 +56,19 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         }
         try
         {
-            var entry = await library.AddAsync(Title, ExecutablePath.Trim().Trim('"'), token);
+            var path = ExecutablePath.Trim().Trim('"');
+            var entry = Original is null
+                ? await library.AddAsync(Title, path, token)
+                : await library.UpdateAsync(Original, Title, path, token);
             if (entry is null)
             {
                 Error = "Tệp này đã có trong thư viện. Hãy chọn tệp khác.";
                 return;
             }
-            Games = Games.Append(entry).OrderBy(g => g.Title, StringComparer.Ordinal)
+            Games = Games.Where(g => g != Original).Append(entry).OrderBy(g => g.Title, StringComparer.Ordinal)
                 .ThenBy(g => g.ExecutablePath, StringComparer.OrdinalIgnoreCase).ToArray();
-            log.Write(Operation.AddGame);
-            CancelAdd();
+            log.Write(operation);
+            CancelEdit();
         }
         catch (ArgumentException)
         {
@@ -61,8 +80,10 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            log.Write(Operation.AddGame, error);
-            Error = "Không lưu được game. Kiểm tra quyền ghi rồi thử lại.";
+            log.Write(operation, error);
+            Error = error is InvalidOperationException
+                ? "Dữ liệu đã thay đổi. Mở lại GameVault để lấy thông tin mới nhất."
+                : "Không lưu được game. Kiểm tra quyền ghi rồi thử lại.";
         }
     }
 }

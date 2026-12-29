@@ -52,10 +52,10 @@
    <StackPanel>
     <StackPanel.Style>
      <Style TargetType="StackPanel">
-      <Style.Triggers><DataTrigger Binding="{Binding AddCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+      <Style.Triggers><DataTrigger Binding="{Binding SaveCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
      </Style>
     </StackPanel.Style>
-    <TextBlock Text="Thêm game từ máy tính" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="{Binding EditorTitle}" FontSize="20" FontWeight="SemiBold"/>
     <TextBlock Text="Chọn hoặc dán đường dẫn tới tệp .exe. GameVault giữ nguyên tệp gốc." Margin="0,6,0,20"
                Foreground="{DynamicResource Subtle}" TextWrapping="Wrap"/>
     <Label Target="{Binding ElementName=GamePath}" Content="Tệp chạy game (.exe)" Foreground="{DynamicResource Ink}" Padding="0,0,0,6"/>
@@ -75,12 +75,12 @@
      </TextBlock.Style>
     </TextBlock>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-     <Button Content="Hủy" Command="{Binding CancelAddCommand}" AutomationProperties.AutomationId="CancelAdd" Margin="0,0,8,0"/>
-     <Button Command="{Binding AddCommand}" IsDefault="True" AutomationProperties.AutomationId="SaveGame">
+     <Button Content="Hủy" Command="{Binding CancelEditCommand}" AutomationProperties.AutomationId="CancelEdit" Margin="0,0,8,0"/>
+     <Button Command="{Binding SaveCommand}" IsDefault="True" AutomationProperties.AutomationId="SaveGame">
       <Button.Style>
        <Style TargetType="Button" BasedOn="{StaticResource Primary}">
-        <Setter Property="Content" Value="Lưu vào thư viện"/>
-        <Style.Triggers><DataTrigger Binding="{Binding AddCommand.IsRunning}" Value="True"><Setter Property="Content" Value="Đang lưu…"/></DataTrigger></Style.Triggers>
+        <Setter Property="Content" Value="{Binding SaveLabel}"/>
+        <Style.Triggers><DataTrigger Binding="{Binding SaveCommand.IsRunning}" Value="True"><Setter Property="Content" Value="Đang lưu…"/></DataTrigger></Style.Triggers>
        </Style>
       </Button.Style>
      </Button>
@@ -121,10 +121,19 @@
                 TextAlignment="Center" Foreground="{DynamicResource Subtle}"/>
     </StackPanel>
     <ItemsControl ItemsSource="{Binding Games}">
+     <ItemsControl.Style>
+      <Style TargetType="ItemsControl">
+       <Style.Triggers><DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+      </Style>
+     </ItemsControl.Style>
      <ItemsControl.ItemTemplate>
       <DataTemplate>
        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,16">
         <DockPanel>
+         <Button DockPanel.Dock="Right" Content="Sửa" VerticalAlignment="Center" Margin="10,0,0,0"
+                 AutomationProperties.AutomationId="EditGame" AutomationProperties.Name="{Binding Title, StringFormat=Sửa {0}}"
+                 Command="{Binding DataContext.BeginEditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                 CommandParameter="{Binding}"/>
          <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="22" Margin="4,0,16,0"
                     VerticalAlignment="Center" Foreground="{DynamicResource Subtle}"/>
          <StackPanel>

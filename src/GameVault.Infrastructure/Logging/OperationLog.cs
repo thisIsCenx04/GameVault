@@ -3,7 +3,7 @@ using Serilog.Core;
 
 namespace GameVault.Infrastructure.Logging;
 
-public enum Operation { Startup, Database, Ready, Shutdown, Settings, Dispatcher, AddGame }
+public enum Operation { Startup, Database, Ready, Shutdown, Settings, Dispatcher, AddGame, EditGame }
 
 public sealed class OperationLog : IDisposable
 {
