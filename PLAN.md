@@ -2,19 +2,19 @@
 
 ## Bàn giao giữa các phiên
 
-- **P0.1–P0.3 và P0.5 đã đạt. P0.4 đã xác nhận process và file save của phiên người dùng tự chạy.** Chưa xác minh độc lập phiên bản Daybreak. Không tự chạy ME3, game hoặc thử trên save thật. Chưa chuyển P1.
+- **Đã chốt P0 ở mức PoC ngày 2026-12-29.** Bước tiếp theo là P1.1, tích hợp Generic Host và DI vào Desktop. Chưa bắt đầu P1.
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
-- Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Mỗi chức năng tạo nhánh `feature/<module>/<task>` từ `dev`, kiểm thử rồi merge về `dev`. Giữ nguyên `main`.
+- Đã sửa .gitignore để Git theo dõi project GameVault.Integrations.ME3 có sẵn trên máy. Từ khi chốt P0, publish từng nhánh con đã hoàn thành lên `origin` trước khi merge về `dev` theo [AGENTS.md](AGENTS.md).
 - Bản checkout sạch sau sửa .gitignore đạt 3/3 test nền. Đã thêm hai fixture Nightreign giả và Tomlyn 2.11.6 trong project test. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileFixtureTests` đạt 2/2. Chạy lại restore, build Release, test toàn solution theo AGENTS.md đạt 5/5, 0 cảnh báo. Đã kiểm tra cú pháp lỗi, đường dẫn Unicode, package, native và trường lạ qua vòng đọc–ghi–đọc trong bộ nhớ.
 - P0.2 đã chuyển Tomlyn sang Integrations.ME3. Me3ProfileExporter kiểm tra profileVersion v1, đổi path của packages và natives thành đường dẫn tuyệt đối theo nguồn, đọc lại file tạm và so sánh ngữ nghĩa trước khi xuất sang file mới. Test đối chiếu SHA-256 nguồn. Chưa kiểm tra đầy đủ schema game, sự tồn tại của mod hay đường dẫn trong trường lạ.
 - `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~Me3ProfileExporterTests` đạt 12/12. Restore, build Release và test theo AGENTS.md đạt 17/17, 0 cảnh báo.
 - P0.3 (FE-81, FE-82, TC-24) dùng tiến trình giả, truyền bộ nhận diện vào LaunchTracker. Đã kiểm tra đối số Unicode, launcher thoát trước game, PID và thời gian UTC, lỗi khởi chạy, mã thoát, timeout và hủy. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~LaunchTrackerTests` đạt 5/5. Restore, build Release và test toàn bộ đạt 22/22, 0 cảnh báo.
-- P0.4 kiểm tra metadata trên Windows x64 thấy me3.exe 0.14.0, nightreign.exe 1.3.3.0, Steam build 22818764. Tên thư mục tham chiếu Daybreak có ghi 2.1.9, chưa xác minh phiên bản thực thi. Đã dùng Me3ProfileExporter xuất bản tạm của profile Nightreign v1 cài trên máy, đối chiếu 3 package và 8 native đều tồn tại và trỏ đúng, savefile giữ nguyên, SHA-256 nguồn không đổi. Đã dọn bản tạm, không lưu cấu hình cá nhân trong Git.
+- P0.4 kiểm tra metadata trên Windows x64 thấy me3.exe 0.14.0, nightreign.exe 1.3.3.0, Steam build 22818764. Đã dùng Me3ProfileExporter xuất bản tạm của profile Nightreign v1 cài trên máy, đối chiếu 3 package và 8 native đều tồn tại và trỏ đúng, savefile giữ nguyên, SHA-256 nguồn không đổi. Đã dọn bản tạm, không lưu cấu hình cá nhân trong Git.
 - P0.5 (TC-11–TC-13) thử một file giả trong thư mục riêng. ZIP, SHA-256 archive và nội dung, backup trước restore, staging, nhật ký, chặn khi game chạy, kiểm tra sau thay thế. Test mô phỏng trạng thái gián đoạn, lỗi I/O, hủy và xung đột, chưa thử mất điện hoặc đầy ổ. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~SaveRecoveryTests` đạt 11/11. Restore, build Release và test toàn solution theo AGENTS.md đạt 33/33, 0 cảnh báo.
 - Quyết định trước P1 giữ `saveIsolation=false`. Profile khai báo savefile đuôi .co2 và cấu hình NRSC cũng đặt phần mở rộng co2. Chưa biết thành phần nào ghi save. Không dùng PoC một file cho save thật.
 - P0.4b ngày 2026-12-29, quan sát chỉ đọc phiên người dùng mở bằng profile nguồn. Me3_Manager → me3.exe → me3-launcher.exe → nightreign.exe. Đường dẫn game khớp Steam. Trong 8 native của profile, 7 DLL đang bật đều được nạp đúng đường dẫn, gồm nrsc.dll. DLL tắt không xuất hiện. Sau khi thoát chỉ còn Manager trong chuỗi này. Theo dõi nightreign.exe theo PID và thời gian bắt đầu, không tính thời gian Manager.
 - Game bắt đầu 00:55:28 UTC. Metadata file .co2 khớp tên trong profile và .co2.bak cùng cập nhật lúc 00:57:30 UTC, .sl2 giữ mốc cũ. Không đọc nội dung save. Thời điểm ghi file không xác định chính xác giờ thoát hoặc DLL thực hiện ghi.
-- Còn xác minh phiên bản Daybreak bằng thông tin phát hành của bản cài. Đã đối chiếu đường dẫn bản xuất với phiên dùng profile nguồn, chưa chạy bản xuất. Chỉ thử bản xuất và vai trò DLL trên môi trường cô lập khi được phép.
+- P0.4c ảnh người dùng cung cấp ghi Daybreak 2.1.9-Hotfix1 (2.1.9.1). Đây là phiên bản gói dùng làm mốc PoC. Chưa đối chiếu từng binary hoặc chạy profile xuất từ GameVault. Chỉ thử bản xuất và vai trò DLL trên môi trường cô lập khi được phép.
 - Cập nhật mục này theo [AGENTS.md](AGENTS.md) khi tiến độ thay đổi. Các ô bên dưới chỉ đánh dấu sau nghiệm thu.
 
 ## 1. Mục tiêu và cách chạy
@@ -68,7 +68,7 @@ Script chạy restore, build Release và toàn bộ test. Nếu môi trường h
 - [x] P0.3 Dùng launcher giả kiểm tra đối số, trường hợp lỗi, launcher kết thúc sớm, timeout và game thoát. Không khởi chạy DLL thật trong CI.
 - [x] P0.4a Kiểm tra tĩnh metadata, đường dẫn, bản sao profile và cấu hình liên quan đến save.
 - [x] P0.4b Đối chiếu đường dẫn native của bản sao với lần chạy trực tiếp. Xác định process thật và file save cập nhật trong phiên.
-- [ ] P0.4c Xác minh phiên bản Daybreak của bản cài ngoài thông tin từ tên thư mục.
+- [x] P0.4c Xác nhận phiên bản gói Daybreak qua ảnh người dùng cung cấp.
 - [x] P0.5 Kiểm tra backup, restore trên dữ liệu tách biệt. Nếu DLL khác quản lý save, giữ tách save ở trạng thái chưa hỗ trợ đến khi chứng minh tương thích. Ghi quyết định trước P1.
 
 ## 3. Danh mục tính năng
@@ -447,4 +447,4 @@ TC-01 đến TC-04 đã được kiểm tra ở mức PoC với fixture tổng h
 | Nhận diện process sai | Vừa | Game Definition có phiên bản, log và thử launcher giả |
 | Quá phạm vi | Cao | Hoàn thành luồng MVP trước tính năng V1.5 và V2 |
 
-Khi dùng Git, dự kiến feature/<module>/<task> → dev → release/vX.Y.Z → kiểm thử → main → tag. Ví dụ feature/me3/profile-parser. Chỉ phát hành sau khi có kết quả kiểm thử Windows, danh sách phiên bản được hỗ trợ, hướng dẫn backup và rollback. Không phân phối kèm game, save thật, mod hoặc binary ME3 trong scaffold.
+Tạo `feature/<module>/<task>` từ `dev`, kiểm thử, commit, publish nhánh con lên `origin`, xác minh commit rồi merge về `dev` và kiểm thử tích hợp. Giữ nguyên `main`. Chỉ phát hành ứng dụng sau khi có kết quả kiểm thử Windows, danh sách phiên bản được hỗ trợ, hướng dẫn backup và rollback. Không phân phối kèm game, save thật, mod hoặc binary ME3 trong scaffold.

@@ -13,7 +13,13 @@
 - Chia việc theo luồng người dùng nhỏ có thể chạy và kiểm chứng. Gắn ID phase, FE, TC khi có. Ưu tiên tính toàn vẹn save, tương thích profile, rồi trải nghiệm và hiệu năng. Không mở rộng sang cloud khi đang làm MVP nếu chưa có yêu cầu.
 - Tự xử lý các lựa chọn nhỏ có thể đảo ngược. Chỉ hỏi khi quyết định có thể làm mất dữ liệu, có nhiều mục tiêu mâu thuẫn hoặc thiếu thông tin thiết yếu. Khi bị chặn, làm tiếp phần độc lập và nêu điều kiện để gỡ chặn.
 - Mặc định một người chịu trách nhiệm tích hợp. Khi người dùng yêu cầu chia việc cho nhiều agent, xác định đầu vào, giao diện chung, phạm vi file, phụ thuộc và tiêu chí bàn giao. Tách phần độc lập. Một người quản lý migration, solution và trạng thái trong PLAN.md. Kiểm tra diff và chạy test tích hợp sau khi ghép.
-- Hạn chế thay đổi ngoài phạm vi. Tránh refactor hàng loạt, cài thêm package thiếu lý do, hoặc xóa công việc đang dở của người khác. Không tự commit, push, merge, publish, reset hoặc đổi nhánh nếu chưa được giao. Nếu có yêu cầu tạo nhánh, kiểm tra nhánh đích trước, ưu tiên feature/<module>/<task> từ dev khi dev tồn tại.
+- Hạn chế thay đổi ngoài phạm vi. Tránh refactor hàng loạt, cài thêm package thiếu lý do, hoặc xóa công việc đang dở của người khác.
+
+## Quy trình Git sau P0
+
+1. Mỗi công việc được giao triển khai dùng một nhánh `feature/<module>/<task>` tạo từ `dev`. Kiểm tra nhánh local và remote trước khi tạo. Giữ nguyên `main`.
+2. Khi hoàn thành, rà soát diff, kiểm tra theo loại thay đổi và commit đúng phạm vi. Tự động publish nhánh con bằng `git push -u origin HEAD` khi đang ở đúng nhánh con. Xác minh SHA trên remote trùng với HEAD. Nếu push thất bại, giữ nhánh, báo lỗi và chưa merge. Không force push.
+3. Sau khi publish thành công, merge nhánh con về `dev` bằng `--no-ff` và chạy kiểm thử tích hợp. Quyền publish chỉ áp dụng cho nhánh con của công việc được giao. Các thao tác khác như push `dev`, reset, tạo tag hoặc phát hành ứng dụng cần yêu cầu riêng.
 
 ## Quy tắc triển khai
 
