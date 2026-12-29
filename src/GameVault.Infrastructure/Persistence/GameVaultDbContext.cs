@@ -26,6 +26,7 @@ public sealed class GameVaultDbContext(DbContextOptions<GameVaultDbContext> opti
         game.Property(g => g.Id).HasColumnName("id");
         game.Property(g => g.Title).HasColumnName("title");
         game.Property(g => g.Status).HasColumnName("status").HasDefaultValue("");
+        game.Property(g => g.IsFavorite).HasColumnName("is_favorite").HasDefaultValue(false);
 
         var platform = modelBuilder.Entity<PlatformRow>();
         platform.ToTable("platforms");

@@ -71,6 +71,54 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task FavoriteSurvivesRestartCanBeRemovedAndRejectsStaleOrCancelledChanges()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var original = (await library.AddAsync("Favorite Game", Executable, default))!;
+        Assert.False(original.IsFavorite);
+        await library.SetFavoriteAsync(original, true, default);
+        var favorite = Assert.Single(await library.ListAsync(default));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.SetFavoriteAsync(original, false, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => library.SetFavoriteAsync(favorite, false, new(true)));
+        Assert.True(Assert.Single(await library.ListAsync(default)).IsFavorite);
+
+        await using var reopened = Services();
+        await reopened.InitializeDatabaseAsync();
+        var reopenedLibrary = reopened.GetRequiredService<IGameLibrary>();
+        var saved = Assert.Single(await reopenedLibrary.ListAsync(default));
+        Assert.True(saved.IsFavorite);
+        var edited = await reopenedLibrary.UpdateAsync(saved, "Renamed", Executable, default, genres: "Adventure");
+        Assert.NotNull(edited);
+        Assert.True(edited.IsFavorite);
+        await reopenedLibrary.SetFavoriteAsync(edited, false, default);
+        Assert.False(Assert.Single(await reopenedLibrary.ListAsync(default)).IsFavorite);
+    }
+
+    [Fact]
+    public async Task FavoriteCanBeChangedAfterExecutableIsRemoved()
+    {
+        await using var services = Services();
+        await services.InitializeDatabaseAsync();
+        var library = services.GetRequiredService<IGameLibrary>();
+        await File.WriteAllTextAsync(Executable, "fixture");
+        var original = (await library.AddAsync("Favorite Game", Executable, default))!;
+        File.Delete(Executable);
+
+        var otherPath = Path.Combine(root.FullName, "another.exe");
+        await File.WriteAllTextAsync(otherPath, "other");
+        var other = await library.AddAsync(original.Title, otherPath, default);
+        await library.SetFavoriteAsync(original, true, default);
+        var games = await library.ListAsync(default);
+        Assert.Equal(original with { IsFavorite = true }, Assert.Single(games, g => g.IsFavorite));
+        Assert.Equal(other, Assert.Single(games, g => !g.IsFavorite));
+        Assert.False(File.Exists(Executable));
+    }
+
+    [Fact]
     public async Task NullMetadataUpdateKeepsExistingValuesAndSharedGenresStayIndependent()
     {
         await using var services = Services();

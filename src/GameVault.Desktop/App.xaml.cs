@@ -68,6 +68,8 @@ public partial class App : System.Windows.Application
                 await savingGame;
             if (model.Library.RemoveCommand.ExecutionTask is { } removingGame)
                 await removingGame;
+            if (model.Library.ToggleFavoriteCommand.ExecutionTask is { } updatingFavorite)
+                await updatingFavorite;
             log.Write(operation);
         }
         catch (Exception error)

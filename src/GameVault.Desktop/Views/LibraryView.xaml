@@ -84,6 +84,13 @@
   </Style>
  </UserControl.Resources>
  <StackPanel>
+  <StackPanel.Style>
+   <Style TargetType="StackPanel">
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding ToggleFavoriteCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+    </Style.Triggers>
+   </Style>
+  </StackPanel.Style>
   <DockPanel Margin="0,0,0,16">
    <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="BeginAdd" AutomationProperties.Name="Thêm game"
            Command="{Binding BeginAddCommand}">
@@ -100,6 +107,15 @@
      <TextBlock Text="Thêm game"/>
     </StackPanel>
    </Button>
+   <CheckBox DockPanel.Dock="Right" Content="Chỉ hiện game yêu thích" Foreground="{DynamicResource Ink}"
+             Margin="8,0,12,0" VerticalAlignment="Center" VerticalContentAlignment="Center"
+             AutomationProperties.AutomationId="FavoritesOnly" IsChecked="{Binding FavoritesOnly, Mode=TwoWay}">
+    <CheckBox.Style><Style TargetType="CheckBox"><Style.Triggers>
+     <DataTrigger Binding="{Binding HasGames}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     <DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     <DataTrigger Binding="{Binding ConfirmingRemoval}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+    </Style.Triggers></Style></CheckBox.Style>
+   </CheckBox>
    <TextBlock AutomationProperties.AutomationId="LibraryCount" VerticalAlignment="Center"
               Text="{Binding Games.Count, StringFormat={}{0} game}" Foreground="{DynamicResource Subtle}"/>
   </DockPanel>
@@ -201,6 +217,12 @@
     </StackPanel>
    </StackPanel>
   </Border>
+  <TextBlock AutomationProperties.AutomationId="FavoriteError" AutomationProperties.LiveSetting="Assertive"
+             Text="{Binding FavoriteError}" Foreground="{DynamicResource Error}" TextWrapping="Wrap" Margin="0,0,0,8">
+   <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+    <DataTrigger Binding="{Binding FavoriteError}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+   </Style.Triggers></Style></TextBlock.Style>
+  </TextBlock>
   <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
    <Grid>
     <StackPanel Margin="0,46" HorizontalAlignment="Center">
@@ -282,6 +304,21 @@
       <DataTemplate>
        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,16">
         <DockPanel>
+         <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" FontFamily="Segoe MDL2 Assets"
+                 AutomationProperties.AutomationId="ToggleFavorite"
+                 Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+           <Setter Property="Content" Value="&#xE734;"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+           <Setter Property="AutomationProperties.Name" Value="{Binding Title, StringFormat=Thêm {0} vào yêu thích}"/>
+           <Setter Property="ToolTip" Value="{Binding Title, StringFormat=Thêm {0} vào yêu thích}"/>
+           <Style.Triggers><DataTrigger Binding="{Binding IsFavorite}" Value="True">
+            <Setter Property="Content" Value="&#xE735;"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title, StringFormat=Bỏ {0} khỏi yêu thích}"/>
+            <Setter Property="ToolTip" Value="{Binding Title, StringFormat=Bỏ {0} khỏi yêu thích}"/>
+           </DataTrigger></Style.Triggers>
+          </Style></Button.Style>
+         </Button>
          <Button DockPanel.Dock="Right" Content="Xóa…" VerticalAlignment="Center" Margin="8,0,0,0"
                  AutomationProperties.AutomationId="RemoveGame" AutomationProperties.Name="{Binding Title, StringFormat=Xóa {0} khỏi thư viện}"
                  Command="{Binding DataContext.BeginRemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

@@ -31,7 +31,9 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     [ObservableProperty] private FilterOption filterPlatform = All;
     [ObservableProperty] private FilterOption filterGenre = All;
     [ObservableProperty] private FilterOption filterStatus = All;
-    public bool HasFilters => FilterPlatform != All || FilterGenre != All || FilterStatus != All;
+    [ObservableProperty] private bool favoritesOnly;
+    [ObservableProperty] private string? favoriteError;
+    public bool HasFilters => FavoritesOnly || FilterPlatform != All || FilterGenre != All || FilterStatus != All;
     public bool HasCriteria => HasSearch || HasFilters;
 
     private static FilterOption[] Options(IEnumerable<string> values, FilterOption selected) =>
@@ -40,7 +42,31 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
             .Select(v => new FilterOption(v))];
 
     [RelayCommand]
-    private void ClearFilters() => FilterPlatform = FilterGenre = FilterStatus = All;
+    private void ClearFilters()
+    {
+        FavoritesOnly = false;
+        FilterPlatform = FilterGenre = FilterStatus = All;
+    }
+
+    [RelayCommand]
+    private async Task ToggleFavoriteAsync(GameEntry game, CancellationToken token)
+    {
+        FavoriteError = null;
+        try
+        {
+            var next = !game.IsFavorite;
+            await library.SetFavoriteAsync(game, next, token);
+            Games = Games.Select(g => g.GameId == game.GameId ? g with { IsFavorite = next } : g).ToArray();
+            log.Write(Operation.SetFavorite);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            log.Write(Operation.SetFavorite, error);
+            FavoriteError = error is InvalidOperationException
+                ? "Dữ liệu đã thay đổi. Mở lại GameVault để lấy thông tin mới nhất."
+                : "Không lưu được lựa chọn yêu thích. Kiểm tra quyền ghi rồi thử lại.";
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGames), nameof(HasNoResults))]
@@ -60,6 +86,7 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
 
     partial void OnGamesChanged(IReadOnlyList<GameEntry> value)
     {
+        FavoriteError = null;
         if (value.Count == 0)
         {
             ClearSearch();
@@ -78,10 +105,11 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     partial void OnFilterPlatformChanged(FilterOption value) => RefreshResults();
     partial void OnFilterGenreChanged(FilterOption value) => RefreshResults();
     partial void OnFilterStatusChanged(FilterOption value) => RefreshResults();
+    partial void OnFavoritesOnlyChanged(bool value) => RefreshResults();
 
     private void RefreshResults()
     {
-        var results = GameSearch.Filter(Games, SearchText, FilterPlatform.Value, FilterGenre.Value, FilterStatus.Value);
+        var results = GameSearch.Filter(Games, SearchText, FilterPlatform.Value, FilterGenre.Value, FilterStatus.Value, FavoritesOnly);
         // Preserve row controls and their automation peers when only the criteria changed.
         if (!FilteredGames.SequenceEqual(results))
             FilteredGames = results;
