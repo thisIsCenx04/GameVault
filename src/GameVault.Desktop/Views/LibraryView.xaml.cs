@@ -1,6 +1,37 @@
+using System.IO;
+using System.Windows;
+using GameVault.Desktop.ViewModels;
+using Microsoft.Win32;
+
 namespace GameVault.Desktop.Views;
 
 public partial class LibraryView : System.Windows.Controls.UserControl
 {
-    public LibraryView() => InitializeComponent();
+    public LibraryView()
+    {
+        InitializeComponent();
+        GamePath.IsVisibleChanged += (_, _) =>
+        {
+            if (GamePath.IsVisible) GamePath.Focus();
+        };
+    }
+
+    private void Browse(object sender, RoutedEventArgs args)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Chọn tệp chạy game",
+            Filter = "Ứng dụng Windows (*.exe)|*.exe",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        var model = (LibraryViewModel)DataContext;
+        if (string.IsNullOrWhiteSpace(model.Title) ||
+            model.Title == Path.GetFileNameWithoutExtension(model.ExecutablePath))
+            model.Title = Path.GetFileNameWithoutExtension(dialog.FileName);
+        model.ExecutablePath = dialog.FileName;
+        model.Error = null;
+        GameName.Focus();
+        GameName.SelectAll();
+    }
 }

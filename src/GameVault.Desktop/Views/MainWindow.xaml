@@ -11,28 +11,6 @@
     <ResourceDictionary Source="../Resources/Dark.xaml"/>
     <ResourceDictionary Source="../Resources/Illustration.xaml"/>
    </ResourceDictionary.MergedDictionaries>
-   <Style TargetType="Button">
-    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-    <Setter Property="Background" Value="{DynamicResource Surface}"/>
-    <Setter Property="Padding" Value="16,10"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Template">
-     <Setter.Value>
-      <ControlTemplate TargetType="Button">
-       <Border x:Name="Frame" CornerRadius="8" Background="{TemplateBinding Background}"
-        BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="{TemplateBinding Padding}">
-        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-       </Border>
-       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
-       </ControlTemplate.Triggers>
-      </ControlTemplate>
-     </Setter.Value>
-    </Setter>
-   </Style>
    <Style TargetType="ListBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
     <Setter Property="AutomationProperties.AutomationId" Value="{Binding Id}"/>
