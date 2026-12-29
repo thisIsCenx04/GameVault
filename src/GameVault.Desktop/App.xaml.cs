@@ -64,6 +64,8 @@ public partial class App : System.Windows.Application
             await host.WaitForShutdownAsync();
             if (model.ToggleThemeCommand.ExecutionTask is { } saving)
                 await saving;
+            if (model.Library.AddCommand.ExecutionTask is { } adding)
+                await adding;
             log.Write(operation);
         }
         catch (Exception error)

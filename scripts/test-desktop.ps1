@@ -22,6 +22,35 @@ function Wait-DesktopControl($Window, [string]$Id, [string]$NamePattern = '.') {
     throw "Missing control or wrong label: $Id ($NamePattern)"
 }
 
+function Invoke-DesktopButton($Window, [string]$Id) {
+    $button = Wait-DesktopControl $Window $Id
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+function Test-ManualGame($Window, [string]$Directory) {
+    $path = Join-Path $Directory 'Game Vault Sample.exe'
+    Set-Content -LiteralPath $path -Value 'synthetic fixture'
+    Invoke-DesktopButton $Window BeginAdd
+    Invoke-DesktopButton $Window SaveGame
+    Wait-DesktopControl $Window AddError 'game' | Out-Null
+    foreach ($attempt in 1,2) {
+        if ($attempt -eq 2) { Invoke-DesktopButton $Window BeginAdd }
+        $nameBox = Wait-DesktopControl $Window GameName
+        $pathBox = Wait-DesktopControl $Window GamePath
+        $nameBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Orchid Valley')
+        $pathBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+        Invoke-DesktopButton $Window SaveGame
+        if ($attempt -eq 1) {
+            Wait-DesktopControl $Window GameTitle '^Orchid Valley$' | Out-Null
+        } else {
+            Wait-DesktopControl $Window AddError 'th.*vi.n' | Out-Null
+            Invoke-DesktopButton $Window CancelAdd
+        }
+        Wait-DesktopControl $Window LibraryCount '^1 game$' | Out-Null
+    }
+    if ((Get-Content -LiteralPath $path) -ne 'synthetic fixture') { throw 'Fixture changed' }
+}
+
 function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string]$ExpectedError,
     [ValidateSet('Navigate','Locked','Reset','Reopen')][string]$Scenario = 'Reopen') {
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Directory 'GameVault.Desktop.exe'))
@@ -50,6 +79,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                     if ($id -eq 'Library') {
                         Wait-DesktopControl $window EmptyLibrary | Out-Null
                         Wait-DesktopControl $window LibraryCount '^0 game$' | Out-Null
+                        Test-ManualGame $window $Directory
                     } else {
                         Wait-DesktopControl $window SectionDescription | Out-Null
                     }
@@ -89,6 +119,9 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
                 }
             } else {
                 Wait-DesktopControl $window ThemeToggle 's.ng$' | Out-Null
+                Invoke-DesktopButton $window OpenLibrary
+                Wait-DesktopControl $window GameTitle '^Orchid Valley$' | Out-Null
+                Wait-DesktopControl $window LibraryCount '^1 game$' | Out-Null
             }
             if ($Scenario -eq 'Navigate') {
                 # WM_SYSKEYDOWN, VK_F4 with the Alt context bit, targeted only at the test window.
@@ -137,7 +170,9 @@ try {
     foreach ($entry in 'Ready','Shutdown','Settings SqliteException','Database SqliteException','Startup InvalidDataException') {
         if (!$log.Contains($entry)) { throw "Missing log entry: $entry" }
     }
-    if ($log.Contains($copy) -or $log.Contains('invalid database')) { throw 'Private diagnostic data' }
+    if ($log.Contains($copy) -or $log.Contains('invalid database') -or $log.Contains('Orchid Valley')) {
+        throw 'Private diagnostic data'
+    }
 } finally {
     if ((Split-Path $copy -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
         (Split-Path $copy -Leaf) -match '^GameVault-[a-f0-9-]{36}$') {

@@ -2,7 +2,10 @@
 
 ## Bàn giao giữa các phiên
 
-- **P2.1 đang triển khai.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp. Build Release, test theo AGENTS.md đạt 42/42, script Desktop đạt 6/6. Tiếp theo FE-02 thêm game thủ công.
+- **P2.1 đã đạt trên Windows x64, P2 chưa hoàn thành.** FE-01 hiển thị thư viện từ SQLite. Migration GameLibrary thêm games, game_installations và game_executables, giữ thiết lập P1 và tạo backup khi nâng cấp.
+- FE-02 thêm game thủ công từ đường dẫn tuyệt đối tới file .exe có sẵn. Chỉ lưu tham chiếu, kiểm tra trùng theo đường dẫn chuẩn hóa không phân biệt hoa thường. Chưa nhận diện các liên kết khác đường dẫn tới cùng một file. Thư viện dùng giao diện sáng/tối theo hướng dẫn Impeccable.
+- `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~GameLibraryTests` đạt 3/3. Restore, build Release, test theo AGENTS.md đạt 45/45, 0 lỗi và cảnh báo. `./scripts/test-desktop.ps1` đạt 6/6 với fixture giả, gồm nhập đường dẫn, thiếu tên, trùng, hủy và mở lại. Đã xem ảnh cửa sổ ở cả hai giao diện. Chưa thử riêng hộp thoại chọn file Windows.
+- Tiếp theo P2.2 sửa thông tin game (FE-03), sau đó xóa liên kết khỏi thư viện và giữ nguyên file game (FE-04).
 
 ### Kết quả P1 đã chốt ngày 2026-12-29
 - P1.1 Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
@@ -89,7 +92,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 ### M01 · Game Library
 
 - [x] FE-01 · Xem thư viện
-- [ ] FE-02 · Thêm game
+- [x] FE-02 · Thêm game
 - [ ] FE-03 · Sửa thông tin
 - [ ] FE-04 · Xóa khỏi thư viện, giữ file game
 - [ ] FE-05 · Tìm kiếm
