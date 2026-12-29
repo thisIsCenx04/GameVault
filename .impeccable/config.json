@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "extensions": [
+      {
+        "ext": ".xaml",
+        "engine": "text"
+      }
+    ]
+  },
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  }
+}

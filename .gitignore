@@ -10,6 +10,9 @@ TestResults/
 *.log
 .env
 .local/
+/.agents/skills/impeccable/
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json
 GameVaultStorage/
 *.sl2
 *.co2
