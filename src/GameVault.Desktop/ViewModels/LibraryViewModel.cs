@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameVault.Application.Features.Games;
 using GameVault.Infrastructure.Logging;
+using GameVault.Desktop.Views;
 using System.IO;
 
 namespace GameVault.Desktop.ViewModels;
@@ -24,6 +25,9 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
     [ObservableProperty] private string platform = "";
     [ObservableProperty] private string genreText = "";
     [ObservableProperty] private string collectionText = "";
+    [ObservableProperty] private string coverPath = "";
+    [ObservableProperty] private string bannerPath = "";
+    [ObservableProperty] private string logoPath = "";
     [ObservableProperty] private string status = Unset;
 
     public IReadOnlyList<FilterOption> Platforms { get; private set; } = [All];
@@ -185,6 +189,9 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Platform = game.Platform;
         GenreText = game.Genres;
         CollectionText = game.Collections;
+        CoverPath = game.CoverPath;
+        BannerPath = game.BannerPath;
+        LogoPath = game.LogoPath;
         Status = game.Status.Length == 0 ? Unset : game.Status;
         Editing = true;
     }
@@ -196,6 +203,7 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         Original = null;
         Title = ExecutablePath = "";
         Platform = GenreText = CollectionText = "";
+        CoverPath = BannerPath = LogoPath = "";
         Status = Unset;
         Error = null;
     }
@@ -213,10 +221,22 @@ public partial class LibraryViewModel(IGameLibrary library, OperationLog log) : 
         try
         {
             var path = ExecutablePath.Trim().Trim('"');
+            var cover = CoverPath.Trim().Trim('"');
+            var banner = BannerPath.Trim().Trim('"');
+            var logo = LogoPath.Trim().Trim('"');
+            var original = Original;
+            if (!await Task.Run(() => Valid(cover, original?.CoverPath) && Valid(banner, original?.BannerPath)
+                && Valid(logo, original?.LogoPath), token))
+            {
+                Error = "Không đọc được ảnh. Chọn ảnh PNG hoặc JPEG trên máy, tối đa 20 MB và 12.000 px mỗi chiều.";
+                return;
+            }
+            static bool Valid(string path, string? old) =>
+                path.Length == 0 || path == old || ArtworkConverter.Load(path, 128) is not null;
             var playStatus = Status == Unset ? "" : Status;
             var entry = Original is null
-                ? await library.AddAsync(Title, path, token, Platform, GenreText, playStatus, CollectionText)
-                : await library.UpdateAsync(Original, Title, path, token, Platform, GenreText, playStatus, CollectionText);
+                ? await library.AddAsync(Title, path, token, Platform, GenreText, playStatus, CollectionText, cover, banner, logo)
+                : await library.UpdateAsync(Original, Title, path, token, Platform, GenreText, playStatus, CollectionText, cover, banner, logo);
             if (entry is null)
             {
                 Error = "Tệp này đã có trong thư viện. Hãy chọn tệp khác.";

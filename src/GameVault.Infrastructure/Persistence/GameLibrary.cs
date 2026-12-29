@@ -12,6 +12,9 @@ internal sealed class GameRow
     public bool IsFavorite { get; set; }
     public List<GenreRow> Genres { get; set; } = [];
     public List<CollectionRow> Collections { get; set; } = [];
+    public string CoverPath { get; set; } = string.Empty;
+    public string BannerPath { get; set; } = string.Empty;
+    public string LogoPath { get; set; } = string.Empty;
 }
 
 internal sealed class InstallationRow
@@ -51,15 +54,18 @@ internal sealed class ExecutableRow
 internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory) : IGameLibrary
 {
     public Task<GameEntry?> AddAsync(string title, string executablePath, CancellationToken token,
-        string? platform = null, string? genres = null, string? status = null, string? collections = null) =>
-        SaveAsync(null, title, executablePath, token, platform, genres, status, collections);
+        string? platform = null, string? genres = null, string? status = null, string? collections = null,
+        string? coverPath = null, string? bannerPath = null, string? logoPath = null) =>
+        SaveAsync(null, title, executablePath, token, platform, genres, status, collections, coverPath, bannerPath, logoPath);
 
     public Task<GameEntry?> UpdateAsync(GameEntry original, string title, string executablePath, CancellationToken token,
-        string? platform = null, string? genres = null, string? status = null, string? collections = null) =>
-        SaveAsync(original, title, executablePath, token, platform, genres, status, collections);
+        string? platform = null, string? genres = null, string? status = null, string? collections = null,
+        string? coverPath = null, string? bannerPath = null, string? logoPath = null) =>
+        SaveAsync(original, title, executablePath, token, platform, genres, status, collections, coverPath, bannerPath, logoPath);
 
     private Task<GameEntry?> SaveAsync(GameEntry? original, string title, string executablePath, CancellationToken token,
-        string? platform, string? genres, string? status, string? collections) =>
+        string? platform, string? genres, string? status, string? collections,
+        string? coverPath, string? bannerPath, string? logoPath) =>
         Task.Run<GameEntry?>(async () =>
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -71,6 +77,10 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
             var path = Path.GetFullPath(executablePath);
             if (path != original?.ExecutablePath && !File.Exists(path))
                 throw new FileNotFoundException("Executable unavailable.");
+            var cover = ResolveArtworkPath(coverPath, original?.CoverPath, nameof(coverPath));
+            var banner = ResolveArtworkPath(bannerPath, original?.BannerPath, nameof(bannerPath));
+            var logo = ResolveArtworkPath(logoPath, original?.LogoPath, nameof(logoPath));
+
             var key = path.ToUpperInvariant();
             var directory = Path.GetDirectoryName(path)!;
             await using var db = await factory.CreateDbContextAsync(token);
@@ -118,6 +128,11 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
                 row.Installation.Game.Collections = await ResolveCollectionsAsync(db, collections, token);
             }
 
+            var game = row.Installation.Game;
+            game.CoverPath = cover;
+            game.BannerPath = banner;
+            game.LogoPath = logo;
+
             try
             {
                 await db.SaveChangesAsync(token);
@@ -132,6 +147,47 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
             await transaction.CommitAsync(token);
             return ToEntry(row);
         }, token);
+
+    private static string ResolveArtworkPath(string? input, string? current, string parameterName)
+    {
+        if (input is null)
+        {
+            return current ?? string.Empty;
+        }
+
+        var path = input.Trim();
+        if (path.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (path.Length < 3 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] is not ('\\' or '/') ||
+            !Path.IsPathFullyQualified(path))
+        {
+            throw new ArgumentException("Expected an absolute path on a local drive.", parameterName);
+        }
+
+        path = Path.GetFullPath(path);
+        if (Path.GetExtension(path).ToUpperInvariant() is not (".JPG" or ".JPEG" or ".PNG"))
+        {
+            throw new ArgumentException("Expected a JPG, JPEG, or PNG image.", parameterName);
+        }
+
+        if (path != current)
+        {
+            if (new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network)
+            {
+                throw new ArgumentException("Expected an absolute path on a local drive.", parameterName);
+            }
+
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("Image unavailable.");
+            }
+        }
+
+        return path;
+    }
 
     private static async Task<PlatformRow?> ResolvePlatformAsync(GameVaultDbContext db, string name, CancellationToken token)
     {
@@ -205,7 +261,7 @@ internal sealed class GameLibrary(IDbContextFactory<GameVaultDbContext> factory)
         var collections = string.Join(", ", game.Collections.Select(collection => collection.Name)
             .Order(StringComparer.OrdinalIgnoreCase));
         return new GameEntry(game.Id, game.Title, row.Path, row.Installation.Platform?.Name ?? string.Empty,
-            genres, game.Status, game.IsFavorite, collections);
+            genres, game.Status, game.IsFavorite, collections, game.CoverPath, game.BannerPath, game.LogoPath);
     }
 
     public Task SetFavoriteAsync(GameEntry original, bool isFavorite, CancellationToken token) =>

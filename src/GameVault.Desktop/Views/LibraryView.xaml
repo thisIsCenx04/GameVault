@@ -1,8 +1,10 @@
 <UserControl x:Class="GameVault.Desktop.Views.LibraryView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:GameVault.Desktop.Views"
  Foreground="{DynamicResource Ink}" FontSize="14">
  <UserControl.Resources>
+  <local:ArtworkConverter x:Key="ArtworkConverter"/>
   <BooleanToVisibilityConverter x:Key="VisibleWhen"/>
   <Style TargetType="ComboBox">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -203,6 +205,20 @@
     <TextBox x:Name="GenreText" AutomationProperties.Name="Thể loại" AutomationProperties.AutomationId="GenreText" Text="{Binding GenreText, UpdateSourceTrigger=PropertyChanged}"/>
     <Label Target="{Binding ElementName=CollectionText}" Content="Bộ sưu tập (phân cách bằng dấu phẩy)" Foreground="{DynamicResource Ink}" Padding="0,16,0,6"/>
     <TextBox x:Name="CollectionText" AutomationProperties.Name="Bộ sưu tập" AutomationProperties.AutomationId="CollectionText" Text="{Binding CollectionText, UpdateSourceTrigger=PropertyChanged}"/>
+    <Expander Header="Ảnh game" Foreground="{DynamicResource Ink}" AutomationProperties.AutomationId="ArtworkEditor" Margin="0,16,0,0">
+     <StackPanel Margin="0,8,0,0">
+      <TextBlock Text="Chọn ảnh PNG hoặc JPEG. Xóa đường dẫn để bỏ ảnh." Foreground="{DynamicResource Subtle}" TextWrapping="Wrap"/>
+      <Label Target="{Binding ElementName=CoverPath}" Content="Ảnh bìa" Foreground="{DynamicResource Ink}" Padding="0,12,0,6"/>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Chọn ảnh…" Tag="CoverPath" Click="BrowseArtwork" Margin="8,0,0,0"/><TextBox x:Name="CoverPath" AutomationProperties.AutomationId="CoverPath" Text="{Binding CoverPath, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+      <Image Source="{Binding CoverPath, Converter={StaticResource ArtworkConverter}}" Height="90" HorizontalAlignment="Left" Margin="0,8,0,0" Stretch="Uniform"/>
+      <Label Target="{Binding ElementName=BannerPath}" Content="Ảnh banner" Foreground="{DynamicResource Ink}" Padding="0,12,0,6"/>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Chọn ảnh…" Tag="BannerPath" Click="BrowseArtwork" Margin="8,0,0,0"/><TextBox x:Name="BannerPath" AutomationProperties.AutomationId="BannerPath" Text="{Binding BannerPath, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+      <Image Source="{Binding BannerPath, Converter={StaticResource ArtworkConverter}}" Height="90" HorizontalAlignment="Left" Margin="0,8,0,0" Stretch="Uniform"/>
+      <Label Target="{Binding ElementName=LogoPath}" Content="Logo" Foreground="{DynamicResource Ink}" Padding="0,12,0,6"/>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Chọn ảnh…" Tag="LogoPath" Click="BrowseArtwork" Margin="8,0,0,0"/><TextBox x:Name="LogoPath" AutomationProperties.AutomationId="LogoPath" Text="{Binding LogoPath, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+      <Image Source="{Binding LogoPath, Converter={StaticResource ArtworkConverter}}" Height="90" HorizontalAlignment="Left" Margin="0,8,0,0" Stretch="Uniform"/>
+     </StackPanel>
+    </Expander>
     <TextBlock AutomationProperties.AutomationId="AddError" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource Error}"
                Text="{Binding Error}" Margin="0,8,0,0" TextWrapping="Wrap">
      <TextBlock.Style>
@@ -334,8 +350,20 @@
                  AutomationProperties.AutomationId="EditGame" AutomationProperties.Name="{Binding Title, StringFormat=Sửa {0}}"
                  Command="{Binding DataContext.BeginEditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                  CommandParameter="{Binding}"/>
-         <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="22" Margin="4,0,16,0"
-                    VerticalAlignment="Center" Foreground="{DynamicResource Subtle}"/>
+         <Grid Width="44" Height="56" Margin="4,0,16,0" VerticalAlignment="Center">
+          <Image x:Name="Cover" Source="{Binding CoverPath, Converter={StaticResource ArtworkConverter}}" Stretch="UniformToFill"/>
+          <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="22" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" Foreground="{DynamicResource Subtle}">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers>
+              <DataTrigger Binding="{Binding Source, ElementName=Cover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+             </Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </Grid>
          <StackPanel>
           <TextBlock Text="{Binding Title}" AutomationProperties.AutomationId="GameTitle" FontSize="16"
                      FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>

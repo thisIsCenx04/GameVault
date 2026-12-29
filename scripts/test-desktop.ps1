@@ -59,6 +59,20 @@ function Test-ManualGame($Window, [string]$Directory) {
             throw 'Edit form did not preserve the original entry'
         }
         $nameField.SetValue('Orchid Valley II')
+        if ($action -eq 'SaveGame') {
+            (Wait-DesktopControl $Window ArtworkEditor).GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+            $image = Join-Path $Directory 'test cover.png'
+            Set-Content -LiteralPath $image -Value 'invalid image'
+            (Wait-DesktopControl $Window CoverPath '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($image)
+            Invoke-DesktopButton $Window SaveGame
+            Wait-DesktopControl $Window AddError 'PNG' | Out-Null
+            Add-Type -AssemblyName System.Drawing
+            $bitmap = [Drawing.Bitmap]::new(20, 24)
+            try { $bitmap.Save($image, [Drawing.Imaging.ImageFormat]::Png) } finally { $bitmap.Dispose() }
+            foreach ($field in 'BannerPath','LogoPath') {
+                (Wait-DesktopControl $Window $field '').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($image)
+            }
+        }
         Invoke-DesktopButton $Window $action
         $expected = if ($action -eq 'CancelEdit') { '^Orchid Valley$' } else { '^Orchid Valley II$' }
         Wait-DesktopControl $Window GameTitle $expected | Out-Null

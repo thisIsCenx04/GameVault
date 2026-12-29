@@ -34,4 +34,21 @@ public partial class LibraryView : System.Windows.Controls.UserControl
         GameName.Focus();
         GameName.SelectAll();
     }
+
+    private void BrowseArtwork(object sender, RoutedEventArgs args)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Chọn ảnh game",
+            Filter = "Ảnh PNG và JPEG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (sender is System.Windows.Controls.Button { Tag: string name } &&
+            FindName(name) is System.Windows.Controls.TextBox target)
+        {
+            target.Text = dialog.FileName;
+            target.Focus();
+        }
+    }
 }

@@ -2,7 +2,9 @@
 
 ## Bàn giao giữa các phiên
 
-- **P2.6 FE-08** thêm và rời nhiều bộ sưu tập bằng tên phân cách dấu phẩy khi sửa game, lọc kết hợp. Migration GameCollections, build Release và test theo AGENTS.md đạt 70/70, scripts/test-desktop.ps1 đạt 7/7. Tiếp theo FE-09 ảnh game.
+- **P2.7 FE-09** liên kết PNG/JPEG làm ảnh bìa, banner và logo trong form. Migration GameArtwork. Build Release và test theo AGENTS.md đạt 73/73, scripts/test-desktop.ps1 đạt 7/7 với PNG giả và ảnh hỏng. Chưa thử riêng hộp thoại chọn ảnh. Tiếp theo FE-155 định nghĩa game để phục vụ phát hiện và chi tiết.
+
+- **P2.6 FE-08** thêm và rời nhiều bộ sưu tập bằng tên phân cách dấu phẩy khi sửa game, lọc kết hợp. Migration GameCollections, build Release và test theo AGENTS.md đạt 70/70, scripts/test-desktop.ps1 đạt 7/7.
 
 - Điều phối dự án theo AGENTS.md. Codex CLI 0.145.0 đọc cấu hình Astra 6.3 medium, 4 luồng và độ sâu 1 qua `config/read`. Đã kiểm tra 3 file vai trò bằng tomllib và chạy thử 3 nhóm chỉ đọc với model chỉ định trực tiếp. Chưa kiểm chứng tự chọn vai trò trong phiên mới.
 - **P2.5 FE-07 đã đạt trên Windows x64.** Nút sao lưu yêu thích theo ID game. Bộ lọc yêu thích kết hợp với tìm kiếm và FE-06. Migration GameFavorites thêm games.is_favorite, mặc định tắt cho game cũ.
@@ -112,7 +114,7 @@ M01–M10 và M13 là các module cốt lõi, chia giao hàng theo roadmap. M11�
 - [x] FE-06 · Lọc theo nền tảng, thể loại và trạng thái
 - [x] FE-07 · Yêu thích
 - [x] FE-08 · Bộ sưu tập
-- [ ] FE-09 · Đổi cover, banner và logo
+- [x] FE-09 · Đổi cover, banner và logo
 - [ ] FE-10 · Xem chi tiết
 - [ ] FE-11 · Mở thư mục cài đặt
 - [ ] FE-12 · Trạng thái chơi
