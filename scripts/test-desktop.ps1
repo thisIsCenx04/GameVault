@@ -36,7 +36,7 @@ function Test-DesktopStartup([string]$Directory, [int]$ExpectedExitCode, [string
         } else {
             $labels = $window.FindAll([Windows.Automation.TreeScope]::Descendants,
                 [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
-            if ($window.Current.ClassName -ne '#32770' -or !($labels -match "GameVault.*$ExpectedError")) {
+            if ($window.Current.ClassName -ne '#32770' -or !($labels -match "(?s)GameVault.*$ExpectedError")) {
                 throw "Expected $ExpectedError dialog"
             }
             if (!$process.CloseMainWindow()) { throw 'Dialog refused close' }
@@ -66,6 +66,11 @@ try {
     Test-DesktopStartup $copy 1 'SqliteException'
     Set-Content -LiteralPath (Join-Path $copy 'appsettings.json') -Value '{' -Encoding UTF8
     Test-DesktopStartup $copy 1 'InvalidDataException'
+    $log = (Get-Content -Path "$copy/test data/Logs/*.log") -join "`n"
+    foreach ($entry in 'Ready','Shutdown','Database SqliteException','Startup InvalidDataException') {
+        if (!$log.Contains($entry)) { throw "Missing log entry: $entry" }
+    }
+    if ($log.Contains($copy) -or $log.Contains('invalid database')) { throw 'Private diagnostic data' }
 } finally {
     if ((Split-Path $copy -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
         (Split-Path $copy -Leaf) -match '^GameVault-[a-f0-9-]{36}$') {
