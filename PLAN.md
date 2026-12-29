@@ -5,7 +5,8 @@
 - **P1 đang triển khai, P1.1 và P1.2 đã đạt.** Desktop dùng Microsoft.Extensions.Hosting 10.0.16, tạo MainWindow qua DI và chờ Host dừng khi đóng cửa sổ. Cấu hình được đọc từ thư mục ứng dụng. Lỗi khởi động hiện hộp thoại và trả mã 1.
 - P1.2 dùng EF Core SQLite 10.0.16. Trước khi mở cửa sổ, chạy migration InitialSettings tạo app_settings và thiết lập theme mặc định dark. Kiểm tra lịch sử migration, bật foreign key, sao lưu SQLite và kiểm tra bản sao trước khi nâng cấp DB hiện có. Dữ liệu mặc định ở %LOCALAPPDATA%/GameVault/Database/gamevault.db. Biến môi trường `GameVault__DataDirectory` thay thư mục gốc khi kiểm thử bằng đường dẫn tuyệt đối.
 - Windows x64, SDK 10.0.405. `dotnet test tests/GameVault.IntegrationTests -c Release --filter FullyQualifiedName~DatabaseTests` đạt 6/6. P0 chưa có DB phát hành, dùng SQLite giả có dữ liệu cũ để kiểm tra nâng cấp. Restore, build Release và test theo AGENTS.md đạt 39/39, 0 lỗi, 0 cảnh báo. `./scripts/test-desktop.ps1` đạt 4/4 trên bản sao tạm gồm khởi động mới, mở lại, DB hỏng và cấu hình sai. Đóng bằng thông điệp Alt+F4. Chưa có binding, đổi theme hoặc điều hướng.
-- Tiếp theo **P1.3** trên `feature/core/logging`, thêm logging và xử lý ngoại lệ, kiểm tra không ghi đường dẫn cá nhân, dữ liệu save hoặc thông tin nhạy cảm.
+- P1.3 đã thêm Serilog, giữ tối đa 14 file trong Logs, chỉ ghi UTC, mức độ, thao tác và tên loại lỗi. Kiểm tra lỗi cấu hình, DB và dữ liệu nhạy cảm. Build Release và test theo AGENTS.md đạt 40/40, script Desktop đạt 4/4. Chưa gây lỗi Dispatcher trực tiếp.
+- Tiếp theo P1.4 thêm MVVM và đọc ghi thiết lập giao diện.
 
 ### Kết quả P0 đã chốt ngày 2026-12-29
 - Windows x64, `dotnet --info` báo SDK 10.0.405. PowerShell chặn `./scripts/verify.ps1` chưa ký. Chạy riêng restore, build Release và test theo AGENTS.md thành công, 0 cảnh báo, 3/3 test nền đạt. Chưa mở WPF hoặc chạy ME3, Daybreak.
